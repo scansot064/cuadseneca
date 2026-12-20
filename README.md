@@ -9,7 +9,7 @@ Colección de userscripts de Tampermonkey para mejorar algunos flujos de trabajo
 | Script | Función |
 | --- | --- |
 | [Navegación mejorada del Cuaderno](seneca-cuaderno-navigation.user.js) | Añade pestañas para cambiar de grupo y recuerda la evaluación seleccionada. Consulta la [documentación](docs/navegacion-cuaderno.md). |
-| [Planilla de calificaciones](seneca-grade-spreadsheet.user.js) | Presenta estudiantes en filas y criterios en columnas, convierte puntuaciones a escala de 10, autoguarda las notas y permite copiarlas desde el primer criterio. Consulta la [documentación](docs/planilla-calificaciones.md). |
+| [Planilla de calificaciones](seneca-grade-spreadsheet.user.js) | Presenta estudiantes en filas y criterios en columnas, convierte puntuaciones a escala de 10, autoguarda las notas, copia desde el primer criterio solo a celdas vacías y permite borrar todas las notas con confirmación. Consulta la [documentación](docs/planilla-calificaciones.md). |
 | [Escala de cuarto de punto](seneca-quarter-grade-scale.user.js) | Añade una escala interactiva de 1 a 10 en incrementos de 0,25; oculta visualmente las rúbricas y muestra sus descripciones en un cuadro emergente. Consulta la [documentación](docs/escala-cuarto-punto.md). |
 
 ## Instalación en Tampermonkey

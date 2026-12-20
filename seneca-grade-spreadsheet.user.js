@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Seneca grade spreadsheet
 // @namespace    https://seneca.juntadeandalucia.es/
-// @version      1.5.0
+// @version      1.6.0
 // @description  Edit all criteria for all students using Seneca's existing save flow.
 // @match        https://seneca.juntadeandalucia.es/*
 // @run-at       document-idle
@@ -15,6 +15,8 @@
     const loadTimeoutMs = 30000;
     const state = {
         busy: false,
+        clearing: false,
+        clearFailures: 0,
         loaded: false,
         criteria: [],
         originalStudentId: "",
@@ -167,13 +169,14 @@
         </div>
         <div class="senecaSpreadsheetActions">
             <button type="button" data-action="load">Cargar alumnado</button>
-            <button type="button" data-action="copy" title="Copiar la nota de cada estudiante del primer criterio a sus demás criterios" disabled>Copiar 1.ª nota al resto</button>
+            <button type="button" data-action="copy" title="Copiar la nota del primer criterio solo a las celdas vacías" disabled>Copiar 1.ª nota a vacías</button>
+            <button type="button" data-action="clear" title="Borrar todas las notas de la planilla y guardarlo en Séneca" disabled>Borrar todas las notas</button>
             <label class="senecaSpreadsheetValidation">
                 <input type="checkbox" data-role="allow-below-one">
                 Esta clase permite valores menores de 1
             </label>
         </div>
-        <p>La carga recorre el alumnado y guarda las notas actuales sin cambios mediante Seneca. Indica el máximo de cada criterio en su encabezado; déjalo vacío para introducir notas sobre 10. Al salir de una casilla válida, sus cambios se guardan automáticamente.</p>
+        <p>La carga recorre el alumnado y guarda las notas actuales sin cambios mediante Seneca. Indica el máximo de cada criterio en su encabezado; déjalo vacío para introducir notas sobre 10. Al salir de una casilla válida, sus cambios se guardan automáticamente. Borrar las notas también las elimina en Séneca.</p>
         <p class="senecaSpreadsheetStatus" data-role="status" aria-live="polite"></p>
         <div class="senecaSpreadsheetTableWrap" data-role="table"></div>
     `;
@@ -183,6 +186,7 @@
     const tableContainer = panel.querySelector('[data-role="table"]');
     const loadButton = panel.querySelector('[data-action="load"]');
     const copyButton = panel.querySelector('[data-action="copy"]');
+    const clearButton = panel.querySelector('[data-action="clear"]');
     const allowBelowOneCheckbox = panel.querySelector('[data-role="allow-below-one"]');
 
     function formatSpanishScore(value) {
@@ -223,15 +227,17 @@
 
     function setBusy(busy) {
         state.busy = busy;
-        loadButton.disabled = busy || autosavesPending > 0;
-        copyButton.disabled = busy || !state.loaded || state.criteria.length < 2;
+        const controlsDisabled = busy || state.clearing;
+        loadButton.disabled = controlsDisabled || autosavesPending > 0;
+        copyButton.disabled = controlsDisabled || !state.loaded || state.criteria.length < 2;
+        clearButton.disabled = controlsDisabled || !state.loaded || autosavesPending > 0;
         panel.querySelectorAll(".senecaSpreadsheetCriterionMaximum").forEach((input) => {
-            input.disabled = busy;
+            input.disabled = controlsDisabled;
         });
-        allowBelowOneCheckbox.disabled = busy;
-        panel.querySelector('[data-action="close"]').disabled = busy;
+        allowBelowOneCheckbox.disabled = controlsDisabled;
+        panel.querySelector('[data-action="close"]').disabled = controlsDisabled;
         panel.querySelectorAll(".senecaSpreadsheetGrade").forEach((input) => {
-            input.disabled = busy;
+            input.disabled = controlsDisabled;
         });
     }
 
@@ -427,7 +433,7 @@
 
         table.append(header, body);
         tableContainer.replaceChildren(table);
-        copyButton.disabled = state.busy || !state.loaded || state.criteria.length < 2;
+        setBusy(state.busy);
     }
 
     function copyFirstCriterionToRest() {
@@ -454,14 +460,14 @@
             }
 
             inputs.forEach((input) => {
-                if (input.dataset.criterionId !== firstCriterion.id) {
+                if (input.dataset.criterionId !== firstCriterion.id && input.value.trim() === "") {
                     copies.push({ input, value: parsed.value });
                 }
             });
         }
 
         if (copies.length === 0) {
-            status.textContent = "No hay notas válidas en la primera columna para copiar.";
+            status.textContent = "No hay notas válidas que copiar o no quedan celdas vacías.";
             return;
         }
 
@@ -480,7 +486,43 @@
                 enqueueAutosave(student, row);
             }
         });
-        status.textContent = `Copiadas las notas de ${copiedRows.size} estudiantes a los demás criterios; guardando automáticamente.`;
+        status.textContent = `Copiadas las notas a las celdas vacías de ${copiedRows.size} estudiantes; guardando automáticamente.`;
+    }
+
+    function clearAllGrades() {
+        if (state.busy || state.clearing || !state.loaded || autosavesPending > 0) {
+            return;
+        }
+
+        const confirmed = window.confirm(
+            `¿Borrar las notas de ${state.students.length} estudiantes y ${state.criteria.length} criterios? `
+            + "Se eliminarán también en Séneca mediante el autoguardado y no se pueden recuperar desde la planilla."
+        );
+        if (!confirmed) {
+            return;
+        }
+
+        state.clearing = true;
+        state.clearFailures = 0;
+        setBusy(state.busy);
+        const rows = Array.from(panel.querySelectorAll("tbody tr"));
+        rows.forEach((row, index) => {
+            const student = state.students[index];
+            row.querySelectorAll(".senecaSpreadsheetGrade").forEach((input) => {
+                input.value = "";
+                delete input.dataset.rawScore;
+                updateStudentGrade(student, input.dataset.criterionId, input, row);
+            });
+            enqueueAutosave(student, row);
+        });
+
+        if (autosavesPending === 0) {
+            state.clearing = false;
+            setBusy(state.busy);
+            status.textContent = "No había notas que borrar.";
+        } else {
+            status.textContent = "Borrando todas las notas en la planilla y guardándolas en Séneca…";
+        }
     }
 
     function getHiddenValue(modal, id) {
@@ -811,6 +853,7 @@
         }
 
         autosavesPending += 1;
+        setBusy(state.busy);
         setStudentRowStatus(student, "Autoguardado pendiente…");
         autosaveQueue = autosaveQueue.then(async () => {
             try {
@@ -825,13 +868,23 @@
                 await saveStudentSnapshot(student, snapshot);
                 status.textContent = `Cambios de ${student.name} guardados automáticamente.`;
             } catch (error) {
+                if (state.clearing) {
+                    state.clearFailures += 1;
+                }
                 setStudentRowStatus(student, "Error al autoguardar");
                 status.textContent = `No se pudieron autoguardar los cambios de ${student.name}: ${error.message} Revisa las notas en Séneca y vuelve a entrar y salir de una casilla de esa fila para reintentarlo.`;
                 console.error("[Seneca grade spreadsheet] Autosave failed", error);
             } finally {
                 autosavesPending -= 1;
-                allowBelowOneCheckbox.disabled = state.busy;
-                loadButton.disabled = state.busy || autosavesPending > 0;
+                if (state.clearing && autosavesPending === 0) {
+                    const failedStudents = state.clearFailures;
+                    state.clearing = false;
+                    state.clearFailures = 0;
+                    status.textContent = failedStudents === 0
+                        ? "Todas las notas se han borrado y guardado en Séneca."
+                        : `Borrado parcial: no se pudieron guardar las notas de ${failedStudents} estudiantes. Revisa sus estados antes de continuar.`;
+                }
+                setBusy(state.busy);
             }
         });
     }
@@ -886,6 +939,8 @@
             });
         } else if (button.dataset.action === "copy") {
             copyFirstCriterionToRest();
+        } else if (button.dataset.action === "clear") {
+            clearAllGrades();
         }
     });
 

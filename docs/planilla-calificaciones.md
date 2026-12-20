@@ -1,6 +1,6 @@
 # Planilla de calificaciones
 
-Userscript: [`seneca-grade-spreadsheet.user.js`](../seneca-grade-spreadsheet.user.js) — versión 1.5.0.
+Userscript: [`seneca-grade-spreadsheet.user.js`](../seneca-grade-spreadsheet.user.js) — versión 1.6.0.
 
 ## Qué hace
 
@@ -15,7 +15,8 @@ Añade el botón **Planilla** a la ventana de calificación. La tabla muestra es
 5. Si un criterio se puntúa sobre un máximo distinto de 10, introduce ese máximo en **Máx.** en el encabezado de su columna. Cada criterio tiene su propio máximo; déjalo vacío para introducir notas directamente sobre 10.
 6. Edita las casillas necesarias. En las columnas con un máximo indicado, introduce una puntuación entre 0 y ese máximo: al salir de la casilla se convierte a una nota sobre 10 con dos decimales (por ejemplo, 2 de 3 se convierte en 6,67 y 5 de 7 en 7,14). Si la clase no permite notas inferiores a 1, el resultado mínimo es 1. La casilla muestra la nota convertida; las notas ya cargadas o convertidas no se vuelven a convertir. Para introducir otra nota, escribe la puntuación original de nuevo.
 7. Al salir de una casilla, la planilla valida todas las notas de esa fila y autoguarda los cambios válidos del estudiante mediante Séneca. Los autoguardados se procesan de uno en uno. Si alguna nota de la fila no es válida, se marca y no se guarda la fila hasta corregirla. Cada máximo indicado debe ser un número mayor que 0.
-8. Opcionalmente, pulsa **Copiar 1.ª nota al resto** para copiar, en cada fila, la nota no vacía de la primera columna a las demás columnas. Las notas ya convertidas se copian sin volver a convertirlas; se validan y se autoguardan estudiante por estudiante.
+8. Opcionalmente, pulsa **Copiar 1.ª nota a vacías** para copiar, en cada fila, la nota no vacía de la primera columna solo a las celdas vacías de las demás columnas. Los valores existentes se respetan; las notas copiadas se validan y se autoguardan estudiante por estudiante.
+9. Para borrar todas las notas de todos los estudiantes y criterios, pulsa **Borrar todas las notas** y confirma el aviso. El borrado se guarda en Séneca estudiante por estudiante y no se puede deshacer desde la planilla; verifica que realmente quieres eliminar las calificaciones antes de confirmar.
 
 Los códigos de criterio muestran el nombre completo al pasar el puntero sobre el encabezado.
 
