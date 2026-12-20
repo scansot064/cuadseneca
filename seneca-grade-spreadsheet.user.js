@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Seneca grade spreadsheet
 // @namespace    https://seneca.juntadeandalucia.es/
-// @version      1.4.0
+// @version      1.5.0
 // @description  Edit all criteria for all students using Seneca's existing save flow.
 // @match        https://seneca.juntadeandalucia.es/*
 // @run-at       document-idle
@@ -22,8 +22,6 @@
     };
     let autosaveQueue = Promise.resolve();
     let autosavesPending = 0;
-    let maximumScoreWasInvalid = false;
-
     const style = document.createElement("style");
     style.textContent = `
         #${panelId} {
@@ -125,11 +123,21 @@
             outline: 1px solid #dc3545;
         }
 
-        #${panelId} .senecaSpreadsheetMaximum {
+        #${panelId} .senecaSpreadsheetCriterionMaximum {
             width: 5.5rem;
         }
 
-        #${panelId} .senecaSpreadsheetMaximum:invalid {
+        #${panelId} .senecaSpreadsheetCriterionMaximumLabel {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            margin-top: 0.3rem;
+            font-size: 0.85em;
+            font-weight: normal;
+        }
+
+        #${panelId} .senecaSpreadsheetCriterionMaximum:invalid {
             border-color: #dc3545;
             outline: 1px solid #dc3545;
         }
@@ -161,15 +169,11 @@
             <button type="button" data-action="load">Cargar alumnado</button>
             <button type="button" data-action="copy" title="Copiar la nota de cada estudiante del primer criterio a sus demás criterios" disabled>Copiar 1.ª nota al resto</button>
             <label class="senecaSpreadsheetValidation">
-                Puntuación máxima
-                <input class="senecaSpreadsheetMaximum" type="text" inputmode="decimal" data-role="maximum-score" placeholder="10">
-            </label>
-            <label class="senecaSpreadsheetValidation">
                 <input type="checkbox" data-role="allow-below-one">
                 Esta clase permite valores menores de 1
             </label>
         </div>
-        <p>La carga recorre el alumnado y guarda las notas actuales sin cambios mediante Seneca. Al salir de una casilla válida, sus cambios se guardan automáticamente.</p>
+        <p>La carga recorre el alumnado y guarda las notas actuales sin cambios mediante Seneca. Indica el máximo de cada criterio en su encabezado; déjalo vacío para introducir notas sobre 10. Al salir de una casilla válida, sus cambios se guardan automáticamente.</p>
         <p class="senecaSpreadsheetStatus" data-role="status" aria-live="polite"></p>
         <div class="senecaSpreadsheetTableWrap" data-role="table"></div>
     `;
@@ -179,7 +183,6 @@
     const tableContainer = panel.querySelector('[data-role="table"]');
     const loadButton = panel.querySelector('[data-action="load"]');
     const copyButton = panel.querySelector('[data-action="copy"]');
-    const maximumScoreInput = panel.querySelector('[data-role="maximum-score"]');
     const allowBelowOneCheckbox = panel.querySelector('[data-role="allow-below-one"]');
 
     function formatSpanishScore(value) {
@@ -211,7 +214,8 @@
                 return {
                     id: input.id,
                     label: fullLabel,
-                    shortLabel: codeMatch ? codeMatch[1] : `Criterio ${index + 1}`
+                    shortLabel: codeMatch ? codeMatch[1] : `Criterio ${index + 1}`,
+                    maximumScore: ""
                 };
             })
             .filter((criterion) => criterion !== null);
@@ -221,7 +225,9 @@
         state.busy = busy;
         loadButton.disabled = busy || autosavesPending > 0;
         copyButton.disabled = busy || !state.loaded || state.criteria.length < 2;
-        maximumScoreInput.disabled = busy;
+        panel.querySelectorAll(".senecaSpreadsheetCriterionMaximum").forEach((input) => {
+            input.disabled = busy;
+        });
         allowBelowOneCheckbox.disabled = busy;
         panel.querySelector('[data-action="close"]').disabled = busy;
         panel.querySelectorAll(".senecaSpreadsheetGrade").forEach((input) => {
@@ -253,8 +259,9 @@
             : "Introduce una nota entre 1 y 10; para admitir valores inferiores a 1, marca la casilla de la clase.";
     }
 
-    function getMaximumScore() {
-        const text = maximumScoreInput.value.trim().replace(",", ".");
+    function getMaximumScore(criterionId) {
+        const criterion = state.criteria.find((entry) => entry.id === criterionId);
+        const text = (criterion?.maximumScore ?? "").trim().replace(",", ".");
         if (text === "") {
             return { valid: true, value: null };
         }
@@ -263,15 +270,21 @@
         return { valid, value };
     }
 
-    function validateMaximumScore() {
-        const maximum = getMaximumScore();
-        maximumScoreInput.setCustomValidity(maximum.valid ? "" : "Introduce una puntuación máxima mayor que 0.");
-        maximumScoreInput.setAttribute("aria-invalid", String(!maximum.valid));
+    function validateMaximumScore(criterionId) {
+        const maximum = getMaximumScore(criterionId);
+        const input = panel.querySelector(
+            `.senecaSpreadsheetCriterionMaximum[data-criterion-id="${CSS.escape(criterionId)}"]`
+        );
+        if (input) {
+            input.setCustomValidity(maximum.valid ? "" : "Introduce una puntuación máxima mayor que 0.");
+            input.setAttribute("aria-invalid", String(!maximum.valid));
+        }
         return maximum;
     }
 
     function validateGradeInput(input, report = false) {
-        const maximum = getMaximumScore();
+        const criterionId = input.dataset.criterionId;
+        const maximum = getMaximumScore(criterionId);
         let parsed;
         let message = validationMessage();
         if (input.dataset.rawScore === "true" && maximum.valid && maximum.value !== null) {
@@ -324,8 +337,41 @@
         state.criteria.forEach((criterion) => {
             const heading = document.createElement("th");
             heading.className = "senecaSpreadsheetCriterion";
-            heading.textContent = criterion.shortLabel;
             heading.title = criterion.label;
+            const criterionLabel = document.createElement("div");
+            criterionLabel.textContent = criterion.shortLabel;
+            const maximumLabel = document.createElement("label");
+            maximumLabel.className = "senecaSpreadsheetCriterionMaximumLabel";
+            maximumLabel.append("Máx. ");
+            const maximumInput = document.createElement("input");
+            maximumInput.className = "senecaSpreadsheetCriterionMaximum";
+            maximumInput.type = "text";
+            maximumInput.inputMode = "decimal";
+            maximumInput.placeholder = "10";
+            maximumInput.value = criterion.maximumScore;
+            maximumInput.dataset.criterionId = criterion.id;
+            maximumInput.setAttribute("aria-label", `Puntuación máxima de ${criterion.shortLabel}`);
+            maximumInput.title = `Deja vacío para introducir notas sobre 10. Criterio: ${criterion.label}`;
+            maximumInput.addEventListener("input", () => {
+                criterion.maximumScore = maximumInput.value;
+                const maximum = validateMaximumScore(criterion.id);
+                if (!maximum.valid) {
+                    status.textContent = `La puntuación máxima de ${criterion.shortLabel} debe ser mayor que 0 o quedar vacía.`;
+                } else {
+                    status.textContent = `Puntuación máxima actualizada para ${criterion.shortLabel}.`;
+                }
+                state.students.forEach((student) => {
+                    const row = getStudentRow(student);
+                    const gradeInput = row?.querySelector(
+                        `.senecaSpreadsheetGrade[data-criterion-id="${CSS.escape(criterion.id)}"]`
+                    );
+                    if (row && gradeInput?.dataset.rawScore === "true") {
+                        updateStudentGrade(student, criterion.id, gradeInput, row);
+                    }
+                });
+            });
+            maximumLabel.append(maximumInput);
+            heading.append(criterionLabel, maximumLabel);
             headerRow.append(heading);
         });
         const statusHeading = document.createElement("th");
@@ -361,7 +407,7 @@
                     if (gradeInput.dataset.rawScore === "true") {
                         const parsed = validateGradeInput(gradeInput);
                         if (parsed.valid) {
-                            if (getMaximumScore().value !== null) {
+                            if (getMaximumScore(criterion.id).value !== null) {
                                 gradeInput.value = formatSpanishScore(parsed.value);
                             }
                             delete gradeInput.dataset.rawScore;
@@ -385,10 +431,6 @@
     }
 
     function copyFirstCriterionToRest() {
-        if (!validateMaximumScore().valid) {
-            status.textContent = "No se copiaron las notas: corrige la puntuación máxima o deja el campo vacío.";
-            return;
-        }
         const firstCriterion = state.criteria[0];
         if (!firstCriterion || state.criteria.length < 2) {
             status.textContent = "Se necesitan al menos dos criterios para copiar notas.";
@@ -572,7 +614,13 @@
             throw new Error("Abre la ventana de calificación de Seneca antes de cargar la planilla.");
         }
 
-        state.criteria = getCriteria(modal);
+        const previousMaximums = new Map(
+            state.criteria.map((criterion) => [criterion.id, criterion.maximumScore])
+        );
+        state.criteria = getCriteria(modal).map((criterion) => ({
+            ...criterion,
+            maximumScore: previousMaximums.get(criterion.id) ?? ""
+        }));
         if (state.criteria.length === 0) {
             throw new Error("No se encontraron criterios en la ventana actual.");
         }
@@ -749,11 +797,6 @@
     }
 
     function enqueueAutosave(student, row) {
-        if (!validateMaximumScore().valid) {
-            setStudentRowStatus(student, "Autoguardado bloqueado: corrige la puntuación máxima.");
-            status.textContent = "No se guardaron los cambios: introduce una puntuación máxima mayor que 0 o deja el campo vacío.";
-            return;
-        }
         if (state.busy || !state.loaded || !validateStudentRow(student, row)) {
             if (state.loaded && !state.busy) {
                 setStudentRowStatus(student, "Autoguardado bloqueado: corrige las notas no válidas.");
@@ -761,16 +804,6 @@
             }
             return;
         }
-
-        maximumScoreInput.addEventListener("input", () => {
-            const maximum = validateMaximumScore();
-            if (!maximum.valid) {
-                status.textContent = "Introduce una puntuación máxima mayor que 0 o deja el campo vacío.";
-            } else if (maximumScoreWasInvalid) {
-                status.textContent = "Puntuación máxima corregida. Para reintentar el autoguardado, entra y sal de una casilla de la fila.";
-            }
-            maximumScoreWasInvalid = !maximum.valid;
-        });
 
         const snapshot = getPendingGrades(student);
         if (Object.keys(snapshot).length === 0) {
