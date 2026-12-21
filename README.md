@@ -13,6 +13,7 @@ Colección de userscripts de Tampermonkey para mejorar algunos flujos de trabajo
 | [Escala de cuarto de punto](seneca-quarter-grade-scale.user.js) | Añade una escala interactiva de 1 a 10 en incrementos de 0,25; oculta visualmente las rúbricas y muestra sus descripciones en un cuadro emergente. Consulta la [documentación](docs/escala-cuarto-punto.md). |
 | [Avisos en cinta](seneca-warning-ribbon.user.js) | Convierte los avisos emergentes de Séneca en una cinta fija temporal en la parte inferior de la pantalla, los muestra durante 3 segundos y cierra automáticamente la ventana modal. |
 | [Menús desplegables y búsqueda visible](seneca-menu-flyouts.user.js) | Mantiene visible el buscador con el menú desplegado, añade los nombres de submenús a los resultados y abre sus opciones al pasar el cursor o mediante teclado. |
+| [Mensajes más claros](seneca-mensajes-usabilidad.user.js) | Muestra los grupos Todos, Séneca y Pasen y distingue con un icono de lectura la acción para marcar como leídos los mensajes seleccionados. |
 
 ## Instalación en Tampermonkey
 
@@ -33,6 +34,7 @@ Para actualizar un userscript, reemplaza su contenido por la versión nueva y re
 - Los scripts requieren que Séneca conserve una estructura de página compatible. Cambios del sitio pueden requerir actualizar los selectores o el comportamiento.
 - No compartas capturas, archivos ni registros de consola que contengan nombres, identificadores o calificaciones de estudiantes.
 - El script de avisos convierte la ventana `Avisos` en una cinta visual temporal. Conserva el texto, permite desplazamiento si excede el alto disponible y evita mostrar varias veces el mismo aviso mientras el modal permanezca abierto.
+- El script de mensajes utiliza los filtros y la confirmación originales de Séneca; no marca mensajes como leídos automáticamente.
 
 ## Apoyar el proyecto
 
@@ -49,6 +51,7 @@ cuadseneca/
 ├── seneca-cuaderno-navigation.user.js
 ├── seneca-grade-spreadsheet.user.js
 ├── seneca-menu-flyouts.user.js
+├── seneca-mensajes-usabilidad.user.js
 ├── seneca-quarter-grade-scale.user.js
 └── seneca-warning-ribbon.user.js
 ```
