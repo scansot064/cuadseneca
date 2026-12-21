@@ -12,6 +12,7 @@ Colección de userscripts de Tampermonkey para mejorar algunos flujos de trabajo
 | [Planilla de calificaciones](seneca-grade-spreadsheet.user.js) | Presenta estudiantes en filas y criterios en columnas, convierte puntuaciones a escala de 10, autoguarda las notas, copia desde el primer criterio solo a celdas vacías y permite borrar todas las notas con confirmación. Consulta la [documentación](docs/planilla-calificaciones.md). |
 | [Escala de cuarto de punto](seneca-quarter-grade-scale.user.js) | Añade una escala interactiva de 1 a 10 en incrementos de 0,25; oculta visualmente las rúbricas y muestra sus descripciones en un cuadro emergente. Consulta la [documentación](docs/escala-cuarto-punto.md). |
 | [Avisos en cinta](seneca-warning-ribbon.user.js) | Convierte los avisos emergentes de Séneca en una cinta fija temporal en la parte inferior de la pantalla, los muestra durante 3 segundos y cierra automáticamente la ventana modal. |
+| [Menús desplegables y búsqueda visible](seneca-menu-flyouts.user.js) | Mantiene visible el buscador con el menú desplegado, añade los nombres de submenús a los resultados y abre sus opciones al pasar el cursor o mediante teclado. |
 
 ## Instalación en Tampermonkey
 
@@ -47,6 +48,7 @@ cuadseneca/
 │   └── planilla-calificaciones.md
 ├── seneca-cuaderno-navigation.user.js
 ├── seneca-grade-spreadsheet.user.js
+├── seneca-menu-flyouts.user.js
 ├── seneca-quarter-grade-scale.user.js
 └── seneca-warning-ribbon.user.js
 ```
