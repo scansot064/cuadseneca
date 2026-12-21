@@ -11,6 +11,7 @@ Colección de userscripts de Tampermonkey para mejorar algunos flujos de trabajo
 | [Navegación mejorada del Cuaderno](seneca-cuaderno-navigation.user.js) | Añade pestañas para cambiar de grupo y recuerda la evaluación seleccionada. Consulta la [documentación](docs/navegacion-cuaderno.md). |
 | [Planilla de calificaciones](seneca-grade-spreadsheet.user.js) | Presenta estudiantes en filas y criterios en columnas, convierte puntuaciones a escala de 10, autoguarda las notas, copia desde el primer criterio solo a celdas vacías y permite borrar todas las notas con confirmación. Consulta la [documentación](docs/planilla-calificaciones.md). |
 | [Escala de cuarto de punto](seneca-quarter-grade-scale.user.js) | Añade una escala interactiva de 1 a 10 en incrementos de 0,25; oculta visualmente las rúbricas y muestra sus descripciones en un cuadro emergente. Consulta la [documentación](docs/escala-cuarto-punto.md). |
+| [Avisos en cinta](seneca-warning-ribbon.user.js) | Convierte los avisos emergentes de Séneca en una cinta fija temporal en la parte inferior de la pantalla, los muestra durante 3 segundos y cierra automáticamente la ventana modal. |
 
 ## Instalación en Tampermonkey
 
@@ -30,6 +31,7 @@ Para actualizar un userscript, reemplaza su contenido por la versión nueva y re
 - La escala envía el valor elegido al campo numérico de la calificación y utiliza coma en los textos mostrados; valida en Séneca que la nota se haya guardado con el valor esperado.
 - Los scripts requieren que Séneca conserve una estructura de página compatible. Cambios del sitio pueden requerir actualizar los selectores o el comportamiento.
 - No compartas capturas, archivos ni registros de consola que contengan nombres, identificadores o calificaciones de estudiantes.
+- El script de avisos convierte la ventana `Avisos` en una cinta visual temporal. Conserva el texto, permite desplazamiento si excede el alto disponible y evita mostrar varias veces el mismo aviso mientras el modal permanezca abierto.
 
 ## Apoyar el proyecto
 
@@ -45,5 +47,6 @@ cuadseneca/
 │   └── planilla-calificaciones.md
 ├── seneca-cuaderno-navigation.user.js
 ├── seneca-grade-spreadsheet.user.js
-└── seneca-quarter-grade-scale.user.js
+├── seneca-quarter-grade-scale.user.js
+└── seneca-warning-ribbon.user.js
 ```
