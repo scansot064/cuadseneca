@@ -1,6 +1,6 @@
 # Cuaderno Séneca - Mejoras para Chrome
 
-Extensión local no oficial que reúne seis mejoras de Séneca. No necesita Tampermonkey ni un servidor propio.
+Extensión local no oficial que reúne siete mejoras de Séneca. No necesita Tampermonkey ni un servidor propio.
 
 ## Instalar en Chrome
 
@@ -12,6 +12,10 @@ Extensión local no oficial que reúne seis mejoras de Séneca. No necesita Tamp
 El punto verde del icono indica que al menos una función está activada; los cambios se aplican al recargar Séneca. La página **Información y privacidad** está disponible desde la ventana de la extensión.
 
 La planilla de calificaciones está activada inicialmente, salvo que se haya desactivado antes. Su flujo original guarda notas al recorrer el alumnado, incluso cuando no se editaron. Comprueba los resultados en Séneca.
+
+Para ver calificaciones al escribir observaciones, abre primero la tabla de calificaciones en modo revisión para el grupo y la evaluación deseados, y después abre las observaciones en la misma pestaña. Se muestra la última tabla consultada de cada grupo, con fecha de consulta. La coincidencia se realiza por nombre completo exacto, no por el código de alumno: comprueba la identidad, ya que personas distintas pueden compartir nombre. Ante coincidencias ambiguas no se muestran notas. El script no obtiene calificaciones que no aparezcan en la tabla consultada.
+
+Las notas y nombres se guardan en el almacenamiento de sesión de esa pestaña, accesible a la página y otros scripts del mismo origen. Puedes borrarlos desde observaciones; al restaurar una pestaña, el navegador podría restaurar también sus datos. Los ajustes se vinculan al perfil visible y no se muestran a otro perfil.
 
 ## Actualización local
 

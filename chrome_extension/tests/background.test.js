@@ -45,8 +45,9 @@ test('registers default features and applies independent changes', async () => {
 
     listeners.installed();
     await new Promise(setImmediate);
-    assert.equal(registered.size, 6);
+    assert.equal(registered.size, 7);
     assert.equal(registered.get('spreadsheet').allFrames, true);
+    assert.equal(registered.get('observationGrades').allFrames, false);
     assert.equal(registered.get('navigation').allFrames, true);
     assert.equal(registered.get('menus').allFrames, false);
     assert.equal(icons.at(-1)[16], 'icons/icon-16-active.png');
@@ -59,7 +60,7 @@ test('registers default features and applies independent changes', async () => {
     assert.equal((await change('menus', false)).ok, true);
     assert.equal(registered.has('menus'), false);
     assert.equal(registered.has('spreadsheet'), true);
-    for (const id of ['navigation', 'spreadsheet', 'scale', 'warnings', 'messages']) {
+    for (const id of ['navigation', 'spreadsheet', 'scale', 'warnings', 'messages', 'observationGrades']) {
         assert.equal((await change(id, false)).ok, true);
     }
     assert.equal(registered.size, 0);

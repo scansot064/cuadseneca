@@ -6,7 +6,8 @@ const features = [
     { id: 'scale', file: 'scripts/seneca-quarter-grade-scale.user.js', allFrames: true, defaultEnabled: true },
     { id: 'warnings', file: 'scripts/seneca-warning-ribbon.user.js', allFrames: false, defaultEnabled: true },
     { id: 'menus', file: 'scripts/seneca-menu-flyouts.user.js', allFrames: false, defaultEnabled: true },
-    { id: 'messages', file: 'scripts/seneca-mensajes-usabilidad.user.js', allFrames: false, defaultEnabled: true }
+    { id: 'messages', file: 'scripts/seneca-mensajes-usabilidad.user.js', allFrames: false, defaultEnabled: true },
+    { id: 'observationGrades', file: 'scripts/seneca-observaciones-calificaciones.user.js', allFrames: false, defaultEnabled: true }
 ];
 
 let pending = Promise.resolve();
