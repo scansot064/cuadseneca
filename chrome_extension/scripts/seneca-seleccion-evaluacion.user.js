@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Séneca - Selección de evaluación
 // @namespace    cuadseneca-seleccion-evaluacion
-// @version      1.3.1
+// @version      1.3.2
 // @description  Prepara la convocatoria y refresca los datos al seleccionar una unidad.
 // @match        https://seneca.juntadeandalucia.es/seneca/*
 // @run-at       document-idle
@@ -376,8 +376,8 @@
         });
         let courses = [];
         let ready = false;
-        let requestedYear = '';
         let yearTimer;
+        let coursesTimer;
         let refreshInitiallyDisabled = refresh.disabled;
 
         function setLoading(value) {
@@ -513,8 +513,18 @@
             renderButtons();
         }
 
+        // Mantiene el desplegable oculto mientras Séneca rellena los cursos.
+        function waitForCourses() {
+            courseCell.hidden = true;
+            hideSelect(fields.X_UNIDAD);
+            status.textContent = 'Cargando unidades…';
+            clearTimeout(coursesTimer);
+            coursesTimer = setTimeout(() => fallback('No hay cursos disponibles para cargar unidades.'), timeoutMs);
+        }
+
         async function loadUnits() {
             if (loading) return;
+            clearTimeout(coursesTimer);
             if (listsContainChoices() || selected(fields.X_UNIDAD)
                 || selected(fields.TIPO_CONV) || selected(fields.X_TIPOEVALUACION)
                 || selected(fields.X_CONVCENTROOMC_COMBO)) {
@@ -525,7 +535,7 @@
                 .filter(option => option.value && option.value !== '-1' && !option.disabled)
                 .map(option => ({ value: option.value, label: option.textContent.trim(), units: [] }));
             if (!available.length) {
-                fallback('No hay cursos disponibles para cargar unidades.');
+                waitForCourses();
                 return;
             }
             const previousCourse = fields.X_OFERTAMATRIC.value;
@@ -535,7 +545,7 @@
             ready = false;
             courseCell.hidden = true;
             hideSelect(fields.X_UNIDAD);
-            status.textContent = '';
+            status.textContent = 'Cargando unidades…';
             renderButtons();
             try {
                 for (const course of order) {
@@ -583,17 +593,14 @@
             });
         }
         new MutationObserver(() => {
-            if (fields.C_ANNO.value !== requestedYear) return;
+            if (ready) return;
             clearTimeout(yearTimer);
             yearTimer = setTimeout(loadUnits, 300);
         }).observe(fields.X_OFERTAMATRIC, { childList: true, subtree: true });
         fields.C_ANNO.addEventListener('change', () => {
-            requestedYear = fields.C_ANNO.value;
             ready = false;
-            courseCell.hidden = false;
-            showSelect(fields.X_UNIDAD);
             groups.replaceChildren();
-            status.textContent = '';
+            waitForCourses();
         });
         renderButtons();
         loadUnits();
