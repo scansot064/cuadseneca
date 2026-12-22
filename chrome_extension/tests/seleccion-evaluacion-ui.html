@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><title>Prueba de selección de evaluación</title></head>
+<body>
+  <section class="seccionForm-SNC">
+    <h6><div class="titleSeccionForm-bt">Selección</div></h6>
+    <div class="cuerpoSeccionForm-SNC">
+    <div class="celda-SNC celda_C_ANNO"><div class="form-group">
+      <label for="C_ANNO">Año académico</label><select id="C_ANNO"><option value="2026">2026-2027</option><option value="2025">2025-2026</option></select>
+    </div></div>
+    <div class="celda-SNC"><div class="form-group">
+      <label for="X_OFERTAMATRIC">Curso</label><select id="X_OFERTAMATRIC"><option value="-1"></option><option value="a">Curso A</option><option value="b">Curso B</option></select>
+    </div></div>
+    <div class="celda-SNC"><div class="form-group">
+      <label for="X_UNIDAD">Unidad</label><select id="X_UNIDAD"><option value="-1"></option></select>
+    </div></div>
+    <div class="celda-SNC"><div class="form-group">
+      <label for="TIPO_CONV">Tipo convocatoria</label><select id="TIPO_CONV"><option value="-1"></option><option value="official">Convocatorias oficiales</option><option value="centre">Convocatorias del centro</option></select>
+    </div></div>
+    <div class="celda-SNC"><div class="form-group">
+      <label for="X_TIPOEVALUACION">Tipo evaluación</label><select id="X_TIPOEVALUACION"><option value="-1"></option></select>
+    </div></div>
+    <div class="celda-SNC"><div class="form-group">
+      <label for="X_CONVCENTROOMC_COMBO">Convocatoria</label><select id="X_CONVCENTROOMC_COMBO"><option value="-1"></option></select>
+    </div></div>
+    <button type="button" id="Refrescar">Refrescar</button>
+    <div class="celda-SNC"><div class="form-group">
+      <label for="ACCION_MATERIA">Materias a mostrar:</label>
+      <div class="radio-group">
+        <div><input id="ACCION_MATERIA" name="ACCION_MATERIA" type="radio" value="course"><label for="ACCION_MATERIA">Materias del curso</label></div>
+        <div><input id="ACCION_MATERIA_1" name="ACCION_MATERIA" type="radio" value="all" checked><label for="ACCION_MATERIA_1">Todas</label></div>
+      </div>
+    </div></div>
+    <div class="celda-SNC"><div class="form-group"><div><input id="FUN_EXT" type="checkbox"><label for="FUN_EXT">Usar funciones extendidas</label></div></div></div>
+    </div>
+  </section>
+  <div class="row fila-SNC" style="display:flex;align-items:flex-end">
+    <div class="celda-SNC"><section class="seccionForm-SNC"><h6>Alumnado a evaluar</h6><select name="X_MATRICULA_CAN" multiple></select></section></div>
+    <div class="celda-SNC"><section class="seccionForm-SNC"><h6>Materias a evaluar</h6><select name="X_MATERIAOMG_CAN" multiple></select></section></div>
+  </div>
+  <div hidden>
+    <select name="X_MATRICULA_SEL" hidden></select>
+  </div>
+  <output id="result">Ejecutando…</output>
+  <script>
+    const course = document.querySelector('#X_OFERTAMATRIC');
+    const unit = document.querySelector('#X_UNIDAD');
+    const evaluationType = document.querySelector('#X_TIPOEVALUACION');
+    const evaluation = document.querySelector('#X_CONVCENTROOMC_COMBO');
+    let refreshes = 0;
+    document.querySelector('#Refrescar').addEventListener('click', () => { refreshes += 1; });
+    if (location.search === '?existing') {
+      document.querySelector('[name="X_MATRICULA_SEL"]').add(new Option('Dato ficticio', 'test'));
+    }
+    window.afterChangeOMC = () => {};
+    window.onChangeOferta = () => {
+      unit.replaceChildren(new Option('', '-1'));
+      setTimeout(() => {
+        for (const label of course.value === 'a' ? ['A1', 'A2'] : ['B1']) unit.add(new Option(label, label));
+        window.afterChangeOMC();
+      }, 20);
+    };
+    course.addEventListener('change', () => window.onChangeOferta());
+    document.querySelector('#C_ANNO').addEventListener('change', () => {
+      course.replaceChildren(new Option('', '-1'));
+      unit.replaceChildren(new Option('', '-1'));
+      document.querySelector('#TIPO_CONV').value = '-1';
+      evaluationType.replaceChildren(new Option('', '-1'));
+      evaluation.replaceChildren(new Option('', '-1'));
+      setTimeout(() => {
+        course.add(new Option('Curso A', 'a'));
+        course.add(new Option('Curso B', 'b'));
+      }, 20);
+    });
+    unit.addEventListener('change', () => {
+      evaluationType.replaceChildren(new Option('', '-1'));
+      setTimeout(() => {
+        evaluationType.add(new Option('Evaluación de un conjunto de materias', 'together'));
+        evaluationType.add(new Option('Evaluación de un/a alumno/a', 'student'));
+      }, 20);
+    });
+    document.querySelector('#TIPO_CONV').addEventListener('change', () => setTimeout(() => {
+      evaluation.replaceChildren(new Option('', '-1'));
+      for (const [label, value] of [['1ª Evaluación (BLOQUEADA)', 'first'], ['2ª Evaluación', 'second'], ['Ordinaria', 'ordinary']]) {
+        evaluation.add(new Option(label, value));
+      }
+    }, 20));
+  </script>
+  <script src="../scripts/seneca-seleccion-evaluacion.user.js"></script>
+  <script>
+    const result = document.querySelector('#result');
+    const assert = (condition, message) => { if (!condition) throw new Error(message); };
+    const waitFor = async (check) => {
+      const deadline = Date.now() + 5000;
+      while (!check()) {
+        if (Date.now() > deadline) throw new Error('Tiempo de espera agotado');
+        await new Promise(resolve => setTimeout(resolve, 25));
+      }
+    };
+    (async () => {
+      assert(document.querySelector('h6 #C_ANNO'), 'El año debe estar en la cabecera');
+      assert(getComputedStyle(document.querySelector('#Refrescar')).display === 'none', 'Debe ocultar el botón de refresco');
+      assert(document.querySelector('h6').firstElementChild.contains(document.querySelector('#C_ANNO')), 'El año debe estar a la izquierda');
+      assert(document.querySelector('.cuadseneca-eval-column h3').textContent === 'Unidad', 'Debe mostrar la columna de unidades');
+      assert(document.querySelectorAll('.cuadseneca-eval-column h3')[1].textContent === 'Convocatoria', 'Debe mostrar la columna de convocatoria');
+      assert(document.querySelector('#X_TIPOEVALUACION + .cuadseneca-eval-options').textContent.includes('Selecciona una unidad'), 'Debe explicar cuándo aparecen los tipos de evaluación');
+      assert(document.querySelector('.cuadseneca-eval-filter > summary').textContent === 'Materias a mostrar', 'Debe crear una sección de materias');
+      const filter = document.querySelector('.cuadseneca-eval-filter');
+      assert(getComputedStyle(filter.querySelector('summary')).backgroundColor === 'rgb(46, 85, 109)', 'La cabecera de materias debe ser azul');
+      filter.open = false;
+      assert(!filter.open, 'La sección de materias debe poder contraerse');
+      filter.open = true;
+      const filterButtons = document.querySelectorAll('.cuadseneca-eval-filter [role="group"] button');
+      assert(filterButtons.length === 2 && filterButtons[1].getAttribute('aria-pressed') === 'true', 'Debe reflejar la opción de materias elegida');
+      await waitFor(() => !filterButtons[0].disabled);
+      filterButtons[0].click();
+      assert(document.querySelector('#ACCION_MATERIA').checked && filterButtons[0].getAttribute('aria-pressed') === 'true', 'Los botones deben cambiar el filtro original');
+      document.querySelector('#ACCION_MATERIA_1').click();
+      assert(filterButtons[1].getAttribute('aria-pressed') === 'true', 'Los cambios originales deben actualizar los botones');
+      const extraButton = document.querySelector('.cuadseneca-eval-filter .cuadseneca-eval-options:not([role]) button');
+      extraButton.click();
+      assert(document.querySelector('#FUN_EXT').checked && extraButton.getAttribute('aria-pressed') === 'true', 'Debe conservar el control de funciones extendidas');
+      assert(document.querySelector('.cuadseneca-eval-aligned') && getComputedStyle(document.querySelector('.cuadseneca-eval-aligned')).alignItems === 'flex-start', 'Las listas deben estar alineadas');
+      if (location.search === '?existing') {
+        assert(!course.closest('.celda-SNC').hidden, 'Debe conservar el selector original');
+        assert(document.querySelector('[name="X_MATRICULA_SEL"]').options.length === 1, 'Debe conservar la selección existente');
+        assert(refreshes === 0, 'No debe refrescar con datos existentes');
+      } else {
+        await waitFor(() => document.querySelectorAll('.cuadseneca-eval-course button').length === 3);
+        assert(course.closest('.celda-SNC').hidden, 'Debe ocultar el selector de curso');
+        document.querySelector('.cuadseneca-eval-course button').click();
+        await waitFor(() => refreshes === 1);
+        assert(course.value === 'a' && unit.value === 'A1', 'Debe seleccionar el curso y la unidad correctos');
+        assert(document.querySelector('#TIPO_CONV').value === 'official', 'Debe elegir convocatorias oficiales');
+        assert(evaluationType.value === 'together', 'Debe elegir la evaluación de materias');
+        const typeButtons = document.querySelector('#X_TIPOEVALUACION + .cuadseneca-eval-options');
+        assert(typeButtons.querySelectorAll('button').length === 2, 'Debe mostrar todos los tipos de evaluación cargados');
+        typeButtons.querySelectorAll('button')[1].click();
+        assert(evaluationType.value === 'student' && typeButtons.querySelectorAll('button')[1].getAttribute('aria-pressed') === 'true', 'Debe permitir cambiar el tipo de evaluación');
+        assert(refreshes === 2, 'Debe actualizar al cambiar el tipo de evaluación');
+        const month = new Date().getMonth();
+        assert(evaluation.value === (month >= 8 ? 'first' : month <= 3 ? 'second' : 'ordinary'), 'Debe elegir la convocatoria según la fecha');
+        const manual = [...document.querySelector('#X_CONVCENTROOMC_COMBO + .cuadseneca-eval-options').querySelectorAll('button')]
+          .find(button => button.getAttribute('aria-pressed') === 'false');
+        manual.click();
+        const chosenEvaluation = evaluation.value;
+        assert(refreshes === 3, 'Debe actualizar al cambiar la convocatoria');
+        filterButtons[0].click();
+        assert(refreshes === 4, 'Debe actualizar al cambiar el filtro de materias');
+        extraButton.click();
+        assert(refreshes === 5, 'Debe actualizar al cambiar las funciones extendidas');
+        const centre = [...document.querySelector('#TIPO_CONV + .cuadseneca-eval-options').querySelectorAll('button')]
+          .find(button => button.textContent === 'Convocatorias del centro');
+        centre.click();
+        assert(refreshes === 5, 'Debe esperar a que se carguen las convocatorias');
+        assert(document.querySelector('#TIPO_CONV + .cuadseneca-eval-options button').disabled
+          && filterButtons[0].disabled, 'Debe evitar cambios mientras se carga la convocatoria');
+        await waitFor(() => refreshes === 6);
+        assert(evaluation.value === chosenEvaluation, 'Debe conservar la convocatoria si está disponible');
+        assert(!document.querySelector('#TIPO_CONV + .cuadseneca-eval-options button').disabled
+          && !filterButtons[0].disabled, 'Debe habilitar los controles tras la carga');
+        const year = document.querySelector('#C_ANNO');
+        year.value = '2025';
+        year.dispatchEvent(new Event('change', { bubbles: true }));
+        await waitFor(() => document.querySelectorAll('.cuadseneca-eval-course button').length === 3);
+        assert(year.value === '2025' && refreshes === 6, 'Debe recargar unidades al cambiar de año sin refrescar');
+      }
+      result.textContent = 'PASS';
+    })().catch(error => { result.textContent = `FAIL: ${error.message}`; });
+  </script>
+</body>
+</html>

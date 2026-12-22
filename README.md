@@ -19,6 +19,7 @@ Este proyecto se distribuye bajo la [PolyForm Noncommercial License 1.0.0](LICEN
 | [Menús desplegables y búsqueda visible](seneca-menu-flyouts.user.js) | Mantiene visible el buscador con el menú desplegado, añade los nombres de submenús a los resultados y abre sus opciones al pasar el cursor o mediante teclado. |
 | [Mensajes más claros](seneca-mensajes-usabilidad.user.js) | Muestra los grupos Todos, Séneca y Pasen y distingue con un icono de lectura la acción para marcar como leídos los mensajes seleccionados. |
 | [Calificaciones en observaciones](seneca-observaciones-calificaciones.user.js) | Muestra en observaciones las notas consultadas previamente en la misma pestaña, con coincidencia por nombre completo y fecha de consulta. Consulta la [documentación](chrome_extension/README.md). |
+| [Selección automática de evaluación](seneca-seleccion-evaluacion.user.js) | Organiza unidades y convocatorias como botones, selecciona la evaluación según la fecha y actualiza los datos al cambiar las opciones. Consulta la [documentación](chrome_extension/README.md). |
 
 ## Instalación en Tampermonkey
 
@@ -41,6 +42,7 @@ Para actualizar un userscript, reemplaza su contenido por la versión nueva y re
 - El script de avisos convierte la ventana `Avisos` en una cinta visual temporal. Conserva el texto, permite desplazamiento si excede el alto disponible y evita mostrar varias veces el mismo aviso mientras el modal permanezca abierto.
 - El script de mensajes utiliza los filtros y la confirmación originales de Séneca; no marca mensajes como leídos automáticamente.
 - Las calificaciones en observaciones se guardan temporalmente en el almacenamiento de sesión de la pestaña. La coincidencia se realiza por nombre completo, no por código; comprueba la identidad y la fecha antes de utilizarlas.
+- La selección automática de evaluación actualiza los datos al cambiar la unidad, la convocatoria, el tipo de evaluación o el filtro de materias. Cada actualización reinicia las listas de alumnado y materias de Séneca. Si faltan datos necesarios, muestra un aviso.
 
 ## Apoyar el proyecto
 
@@ -60,5 +62,6 @@ cuadseneca/
 ├── seneca-mensajes-usabilidad.user.js
 ├── seneca-observaciones-calificaciones.user.js
 ├── seneca-quarter-grade-scale.user.js
+├── seneca-seleccion-evaluacion.user.js
 └── seneca-warning-ribbon.user.js
 ```

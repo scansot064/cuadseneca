@@ -1,6 +1,6 @@
 # Cuaderno Séneca - Mejoras para Chrome
 
-Extensión local no oficial que reúne siete mejoras de Séneca. No necesita Tampermonkey ni un servidor propio.
+Extensión local no oficial que reúne ocho mejoras de Séneca. No necesita Tampermonkey ni un servidor propio.
 
 ## Instalar en Chrome
 
@@ -16,6 +16,12 @@ La planilla de calificaciones está activada inicialmente, salvo que se haya des
 Para ver calificaciones al escribir observaciones, abre primero la tabla de calificaciones en modo revisión para el grupo y la evaluación deseados, y después abre las observaciones en la misma pestaña. Se muestra la última tabla consultada de cada grupo, con fecha de consulta. La coincidencia se realiza por nombre completo exacto, no por el código de alumno: comprueba la identidad, ya que personas distintas pueden compartir nombre. Ante coincidencias ambiguas no se muestran notas. El script no obtiene calificaciones que no aparezcan en la tabla consultada.
 
 Las notas y nombres se guardan en el almacenamiento de sesión de esa pestaña, accesible a la página y otros scripts del mismo origen. Puedes borrarlos desde observaciones; al restaurar una pestaña, el navegador podría restaurar también sus datos. Los ajustes se vinculan al perfil visible y no se muestran a otro perfil.
+
+En **Selección de datos de evaluación**, el año académico aparece en la cabecera y las unidades disponibles de todos los cursos se muestran como botones. Al elegir una unidad, la extensión selecciona convocatorias oficiales y evaluación de un conjunto de materias. Elige la convocatoria según la fecha local: primera evaluación de septiembre a diciembre, segunda de enero a abril y ordinaria de mayo a agosto. Se reconoce también una opción cuyo texto incluya «(BLOQUEADA)», pero no se seleccionan opciones deshabilitadas. Los datos se actualizan automáticamente al cambiar la unidad, convocatoria, tipo de evaluación o filtro de materias; si falta algún dato obligatorio se muestra un aviso. Como ocurre al pulsar **Refrescar** en Séneca, cada actualización reinicia las listas de alumnado y materias.
+
+Las unidades y los controles de convocatoria se distribuyen en dos columnas; los tipos de evaluación aparecen cuando Séneca los carga para la unidad elegida. El filtro **Materias a mostrar** dispone de una sección desplegable y botones que mantienen el comportamiento de los controles originales.
+
+La carga inicial de unidades utiliza los controles de Séneca y requiere el formulario sin listas ni opciones previamente seleccionadas. Si ya hay una selección o si falla la carga, se conservan los controles originales para evitar perder datos; abre de nuevo el formulario vacío para cargar todas las unidades.
 
 ## Actualización local
 
