@@ -45,14 +45,17 @@ test('registers default features and applies independent changes', async () => {
 
     listeners.installed();
     await new Promise(setImmediate);
-    assert.equal(registered.size, 5);
-    assert.equal(registered.has('spreadsheet'), false);
+    assert.equal(registered.size, 6);
+    assert.equal(registered.get('spreadsheet').allFrames, true);
     assert.equal(registered.get('navigation').allFrames, true);
     assert.equal(registered.get('menus').allFrames, false);
     assert.equal(icons.at(-1)[16], 'icons/icon-16-active.png');
+    assert.equal((await change('spreadsheet', false)).ok, true);
+    assert.equal(registered.has('spreadsheet'), false);
+    listeners.startup();
+    await new Promise(setImmediate);
+    assert.equal(registered.has('spreadsheet'), false);
     assert.equal((await change('spreadsheet', true)).ok, true);
-    assert.equal(registered.size, 6);
-    assert.equal(registered.get('spreadsheet').allFrames, true);
     assert.equal((await change('menus', false)).ok, true);
     assert.equal(registered.has('menus'), false);
     assert.equal(registered.has('spreadsheet'), true);

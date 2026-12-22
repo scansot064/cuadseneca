@@ -2,7 +2,7 @@
 
 const features = [
     { id: 'navigation', file: 'scripts/seneca-cuaderno-navigation.user.js', allFrames: true, defaultEnabled: true },
-    { id: 'spreadsheet', file: 'scripts/seneca-grade-spreadsheet.user.js', allFrames: true, defaultEnabled: false },
+    { id: 'spreadsheet', file: 'scripts/seneca-grade-spreadsheet.user.js', allFrames: true, defaultEnabled: true },
     { id: 'scale', file: 'scripts/seneca-quarter-grade-scale.user.js', allFrames: true, defaultEnabled: true },
     { id: 'warnings', file: 'scripts/seneca-warning-ribbon.user.js', allFrames: false, defaultEnabled: true },
     { id: 'menus', file: 'scripts/seneca-menu-flyouts.user.js', allFrames: false, defaultEnabled: true },

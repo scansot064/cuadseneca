@@ -11,7 +11,7 @@ Extensión local no oficial que reúne seis mejoras de Séneca. No necesita Tamp
 
 El punto verde del icono indica que al menos una función está activada; los cambios se aplican al recargar Séneca. La página **Información y privacidad** está disponible desde la ventana de la extensión.
 
-La planilla de calificaciones está desactivada inicialmente. Al activarla, ten en cuenta que su flujo original guarda notas al recorrer el alumnado, incluso cuando no se editaron. Comprueba los resultados en Séneca.
+La planilla de calificaciones está activada inicialmente, salvo que se haya desactivado antes. Su flujo original guarda notas al recorrer el alumnado, incluso cuando no se editaron. Comprueba los resultados en Séneca.
 
 ## Actualización local
 
