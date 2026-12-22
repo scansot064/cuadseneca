@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Séneca - Selección de evaluación
 // @namespace    cuadseneca-seleccion-evaluacion
-// @version      1.3.0
+// @version      1.3.1
 // @description  Prepara la convocatoria y refresca los datos al seleccionar una unidad.
 // @match        https://seneca.juntadeandalucia.es/seneca/*
 // @run-at       document-idle
@@ -219,7 +219,11 @@
         const yearCell = fields.C_ANNO.closest('.celda-SNC');
         const courseCell = fields.X_OFERTAMATRIC.closest('.celda-SNC');
         const unitCell = fields.X_UNIDAD.closest('.celda-SNC');
-        if (!heading || !yearCell || !courseCell || !unitCell || typeof window.afterChangeOMC !== 'function') return;
+        if (!heading || !yearCell || !courseCell || !unitCell) {
+            status.textContent = 'No se pudo adaptar la selección de evaluación; se mantienen los controles originales.';
+            console.error('[Cuaderno Séneca] No se encontró la estructura necesaria para adaptar la selección de evaluación.');
+            return;
+        }
 
         const style = document.createElement('style');
         style.textContent = `
@@ -595,5 +599,16 @@
         loadUnits();
     }
 
-    initVisualControls();
+    const visualStart = Date.now();
+    function waitForVisualControls() {
+        if (typeof window.afterChangeOMC === 'function' && typeof window.onChangeOferta === 'function') {
+            initVisualControls();
+        } else if (Date.now() - visualStart >= timeoutMs) {
+            status.textContent = 'No se pudieron cargar los controles de Séneca; se mantienen los controles originales.';
+            console.error('[Cuaderno Séneca] No se cargaron las funciones necesarias para adaptar la selección de evaluación.');
+        } else {
+            setTimeout(waitForVisualControls, 100);
+        }
+    }
+    waitForVisualControls();
 }());

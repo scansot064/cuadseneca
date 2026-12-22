@@ -21,7 +21,7 @@ En **Selección de datos de evaluación**, el año académico aparece en la cabe
 
 Las unidades y los controles de convocatoria se distribuyen en dos columnas; los tipos de evaluación aparecen cuando Séneca los carga para la unidad elegida. El filtro **Materias a mostrar** dispone de una sección desplegable y botones que mantienen el comportamiento de los controles originales.
 
-La carga inicial de unidades utiliza los controles de Séneca y requiere el formulario sin listas ni opciones previamente seleccionadas. Si ya hay una selección o si falla la carga, se conservan los controles originales para evitar perder datos; abre de nuevo el formulario vacío para cargar todas las unidades.
+La carga inicial de unidades utiliza los controles de Séneca y requiere el formulario sin listas ni opciones previamente seleccionadas. La interfaz espera a que se carguen las funciones de Séneca; si no están disponibles, muestra un aviso y conserva los controles originales. Si ya hay una selección o si falla la carga, se conservan los controles originales para evitar perder datos; abre de nuevo el formulario vacío para cargar todas las unidades.
 
 ## Actualización local
 

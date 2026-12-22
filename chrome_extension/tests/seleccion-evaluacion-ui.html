@@ -35,8 +35,8 @@
     </div>
   </section>
   <div class="row fila-SNC" style="display:flex;align-items:flex-end">
-    <div class="celda-SNC"><section class="seccionForm-SNC"><h6>Alumnado a evaluar</h6><select name="X_MATRICULA_CAN" multiple></select></section></div>
-    <div class="celda-SNC"><section class="seccionForm-SNC"><h6>Materias a evaluar</h6><select name="X_MATERIAOMG_CAN" multiple></select></section></div>
+    <div class="celda-SNC"><section class="seccionForm-SNC" style="min-height:180px"><h6>Alumnado a evaluar</h6><select name="X_MATRICULA_CAN" multiple></select></section></div>
+    <div class="celda-SNC"><section class="seccionForm-SNC" style="min-height:130px"><h6>Materias a evaluar</h6><select name="X_MATERIAOMG_CAN" multiple></select></section></div>
   </div>
   <div hidden>
     <select name="X_MATRICULA_SEL" hidden></select>
@@ -52,7 +52,11 @@
     if (location.search === '?existing') {
       document.querySelector('[name="X_MATRICULA_SEL"]').add(new Option('Dato ficticio', 'test'));
     }
-    window.afterChangeOMC = () => {};
+    if (location.search === '?delayed') {
+      setTimeout(() => { window.afterChangeOMC = () => {}; }, 500);
+    } else {
+      window.afterChangeOMC = () => {};
+    }
     window.onChangeOferta = () => {
       unit.replaceChildren(new Option('', '-1'));
       setTimeout(() => {
@@ -98,6 +102,7 @@
       }
     };
     (async () => {
+      await waitFor(() => document.querySelector('.cuadseneca-eval-layout'));
       assert(document.querySelector('h6 #C_ANNO'), 'El año debe estar en la cabecera');
       assert(getComputedStyle(document.querySelector('#Refrescar')).display === 'none', 'Debe ocultar el botón de refresco');
       assert(document.querySelector('h6').firstElementChild.contains(document.querySelector('#C_ANNO')), 'El año debe estar a la izquierda');
@@ -120,7 +125,9 @@
       const extraButton = document.querySelector('.cuadseneca-eval-filter .cuadseneca-eval-options:not([role]) button');
       extraButton.click();
       assert(document.querySelector('#FUN_EXT').checked && extraButton.getAttribute('aria-pressed') === 'true', 'Debe conservar el control de funciones extendidas');
-      assert(document.querySelector('.cuadseneca-eval-aligned') && getComputedStyle(document.querySelector('.cuadseneca-eval-aligned')).alignItems === 'flex-start', 'Las listas deben estar alineadas');
+      const listsRow = document.querySelector('.cuadseneca-eval-aligned');
+      const lists = listsRow?.querySelectorAll('.seccionForm-SNC');
+      assert(lists?.length === 2 && Math.abs(lists[0].getBoundingClientRect().top - lists[1].getBoundingClientRect().top) < 1, 'Las listas deben estar alineadas');
       if (location.search === '?existing') {
         assert(!course.closest('.celda-SNC').hidden, 'Debe conservar el selector original');
         assert(document.querySelector('[name="X_MATRICULA_SEL"]').options.length === 1, 'Debe conservar la selección existente');

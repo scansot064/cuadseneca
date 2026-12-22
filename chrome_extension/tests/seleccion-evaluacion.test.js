@@ -77,16 +77,29 @@ function setup(month = 11, useJQuery = false) {
         document, window, MutationObserver: FakeObserver, Date: FakeDate, console,
         setTimeout, clearTimeout, Event: class { constructor(type) { this.type = type; } }
     };
-    const testSource = source.replace('    initVisualControls();', '').replace(
+    const testSource = source.replace('    waitForVisualControls();', '    globalThis.startVisualControls = waitForVisualControls;')
+        .replace('            initVisualControls();', '            globalThis.visualInitializations = (globalThis.visualInitializations || 0) + 1;')
+        .replace(
         '    if (window.jQuery) {',
         '    globalThis.api = { desiredEvaluation, findOption }; \n    if (window.jQuery) {'
     );
     vm.runInNewContext(testSource, context);
     const change = id => fields[id].dispatchEvent({ type: 'change', isTrusted: true });
-    return { fields, status, api: context.api, change, option };
+    return { fields, status, api: context.api, change, option, context, window };
 }
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+test('initializes the visual controls when Séneca functions load late', async () => {
+    const { context, window } = setup();
+    context.startVisualControls();
+    window.afterChangeOMC = () => {};
+    await delay(120);
+    assert.equal(context.visualInitializations, undefined);
+    window.onChangeOferta = () => {};
+    await delay(120);
+    assert.equal(context.visualInitializations, 1);
+});
 
 test('chooses the expected period at every date boundary', () => {
     const { api } = setup();
