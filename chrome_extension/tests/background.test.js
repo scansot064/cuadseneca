@@ -12,12 +12,17 @@ test('registers default features and applies independent changes', async () => {
     const listeners = {};
     const storage = {};
     const registered = new Map();
+    const icons = [];
     const event = name => ({ addListener: listener => { listeners[name] = listener; } });
     const chrome = {
         runtime: { id: 'test-extension', onInstalled: event('installed'), onStartup: event('startup'), onMessage: event('message') },
         storage: { local: {
             async get(key) { return { [key]: storage[key] }; },
             async set(values) { Object.assign(storage, values); }
+        } },
+        action: { async setIcon({ path: paths }) {
+            for (const file of Object.values(paths)) assert.ok(fs.existsSync(path.join(root, file)));
+            icons.push(paths);
         } },
         scripting: {
             async getRegisteredContentScripts() { return Array.from(registered.values()); },
@@ -38,17 +43,30 @@ test('registers default features and applies independent changes', async () => {
         assert.equal(listeners.message({ type: 'set-feature', id, enabled }, { id: chrome.runtime.id }, resolve), true);
     });
 
-    assert.equal((await change('menus', true)).ok, true);
+    listeners.installed();
+    await new Promise(setImmediate);
     assert.equal(registered.size, 5);
     assert.equal(registered.has('spreadsheet'), false);
     assert.equal(registered.get('navigation').allFrames, true);
     assert.equal(registered.get('menus').allFrames, false);
+    assert.equal(icons.at(-1)[16], 'icons/icon-16-active.png');
     assert.equal((await change('spreadsheet', true)).ok, true);
     assert.equal(registered.size, 6);
     assert.equal(registered.get('spreadsheet').allFrames, true);
     assert.equal((await change('menus', false)).ok, true);
     assert.equal(registered.has('menus'), false);
     assert.equal(registered.has('spreadsheet'), true);
+    for (const id of ['navigation', 'spreadsheet', 'scale', 'warnings', 'messages']) {
+        assert.equal((await change(id, false)).ok, true);
+    }
+    assert.equal(registered.size, 0);
+    assert.equal(icons.at(-1)[16], 'icons/icon-16.png');
+    assert.equal((await change('warnings', true)).ok, true);
+    assert.equal(icons.at(-1)[16], 'icons/icon-16-active.png');
+    listeners.startup();
+    await new Promise(setImmediate);
+    assert.deepEqual(Array.from(registered.keys()), ['warnings']);
+    assert.equal(icons.at(-1)[16], 'icons/icon-16-active.png');
     let response;
     assert.equal(listeners.message({ type: 'set-feature', id: 'unknown', enabled: true }, { id: chrome.runtime.id }, value => { response = value; }), false);
     assert.equal(response.ok, false);

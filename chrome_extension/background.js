@@ -34,6 +34,10 @@ async function syncScripts() {
         persistAcrossSessions: true
     }));
     if (scripts.length) await chrome.scripting.registerContentScripts(scripts);
+    const suffix = scripts.length ? '-active' : '';
+    await chrome.action.setIcon({
+        path: { 16: `icons/icon-16${suffix}.png`, 32: `icons/icon-32${suffix}.png` }
+    });
 }
 
 chrome.runtime.onInstalled.addListener(() => { enqueue(syncScripts); });

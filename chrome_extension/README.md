@@ -9,6 +9,8 @@ Extensión local no oficial que reúne seis mejoras de Séneca. No necesita Tamp
 3. Abre o recarga Séneca. Pulsa el icono de la extensión para activar o desactivar funciones; después recarga Séneca.
 4. Desactiva las versiones de Tampermonkey de estas funciones para evitar que se ejecuten dos veces.
 
+El punto verde del icono indica que al menos una función está activada; los cambios se aplican al recargar Séneca. La página **Información y privacidad** está disponible desde la ventana de la extensión.
+
 La planilla de calificaciones está desactivada inicialmente. Al activarla, ten en cuenta que su flujo original guarda notas al recorrer el alumnado, incluso cuando no se editaron. Comprueba los resultados en Séneca.
 
 ## Actualización local
@@ -20,3 +22,7 @@ Después de modificar archivos, pulsa **Actualizar** en `chrome://extensions` y 
 La extensión solicita acceso a Séneca y almacena las opciones de funciones en el navegador. Los scripts interactúan con la página y sus flujos existentes, incluidos los de guardado de notas. No se ha añadido ningún servidor externo ni servicio de telemetría. La navegación del cuaderno conserva su preferencia de evaluación en el almacenamiento del sitio.
 
 Los scripts se ejecutan en el contexto de la página porque algunos usan funciones de Séneca. Los cambios de Séneca pueden afectar a la extensión. Antes de usarla con datos reales, prueba las funciones y valida cuidadosamente el guardado de calificaciones. El proyecto no está afiliado a la Junta de Andalucía.
+
+## Licencia
+
+El proyecto utiliza la [PolyForm Noncommercial License 1.0.0](../LICENSE). Consulta sus términos antes de utilizarlo o distribuirlo.

@@ -4,6 +4,10 @@ Colección de userscripts de Tampermonkey para mejorar algunos flujos de trabajo
 
 > Proyecto comunitario no oficial. No está afiliado ni respaldado por la Junta de Andalucía ni por Séneca. Úsalo bajo tu responsabilidad y comprueba siempre en Séneca que las calificaciones se han guardado correctamente.
 
+## Licencia
+
+Este proyecto se distribuye bajo la [PolyForm Noncommercial License 1.0.0](LICENSE). Los usos comerciales no autorizados requieren permiso del titular; consulta la licencia para conocer todas las condiciones y excepciones.
+
 ## Scripts incluidos
 
 | Script | Función |
