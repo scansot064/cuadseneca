@@ -20,6 +20,7 @@ Este proyecto se distribuye bajo la [PolyForm Noncommercial License 1.0.0](LICEN
 | [Mensajes más claros](seneca-mensajes-usabilidad.user.js) | Muestra los grupos Todos, Séneca y Pasen y distingue con un icono de lectura la acción para marcar como leídos los mensajes seleccionados. |
 | [Calificaciones en observaciones](seneca-observaciones-calificaciones.user.js) | Muestra en observaciones las notas consultadas previamente en la misma pestaña, con coincidencia por nombre completo y fecha de consulta. Consulta la [documentación](chrome_extension/README.md). |
 | [Selección automática de evaluación](seneca-seleccion-evaluacion.user.js) | Organiza unidades y convocatorias como botones, selecciona la evaluación según la fecha y actualiza los datos al cambiar las opciones. Consulta la [documentación](chrome_extension/README.md). |
+| [Buscador rápido de Documentos](seneca-documentos-search.user.js) | Sustituye el árbol de **Documentos** por una búsqueda instantánea insensible a tildes en lista plana, con filtros por tipo y área, elementos fijados y recientes. |
 
 ## Instalación en Tampermonkey
 
@@ -43,6 +44,7 @@ Para actualizar un userscript, reemplaza su contenido por la versión nueva y re
 - El script de mensajes utiliza los filtros y la confirmación originales de Séneca; no marca mensajes como leídos automáticamente.
 - Las calificaciones en observaciones se guardan temporalmente en el almacenamiento de sesión de la pestaña. La coincidencia se realiza por nombre completo, no por código; comprueba la identidad y la fecha antes de utilizarlas.
 - La selección automática de evaluación actualiza los datos al cambiar la unidad, la convocatoria, el tipo de evaluación o el filtro de materias. Cada actualización reinicia las listas de alumnado y materias de Séneca. Si faltan datos necesarios, muestra un aviso.
+- El buscador rápido de Documentos indexa los elementos ya cargados en el árbol de Séneca (`ul.raiz`) y guarda los documentos fijados y recientes en `localStorage` del navegador.
 
 ## Apoyar el proyecto
 
@@ -57,6 +59,7 @@ cuadseneca/
 │   ├── navegacion-cuaderno.md
 │   └── planilla-calificaciones.md
 ├── seneca-cuaderno-navigation.user.js
+├── seneca-documentos-search.user.js
 ├── seneca-grade-spreadsheet.user.js
 ├── seneca-menu-flyouts.user.js
 ├── seneca-mensajes-usabilidad.user.js
