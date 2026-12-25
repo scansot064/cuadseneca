@@ -62,6 +62,12 @@
             border-bottom-color: #fff;
         }
 
+        .senecaSpreadsheetModalWide {
+            max-width: 96vw !important;
+            width: 96vw;
+            margin: 0.75rem auto !important;
+        }
+
         .senecaSpreadsheetHiddenBody {
             display: none !important;
         }
@@ -70,12 +76,11 @@
             display: none;
             flex: 1 1 auto;
             flex-direction: column;
-            min-height: 0;
-            height: 611px;
-            max-height: calc(100vh - 10rem);
+            min-height: 520px;
+            height: calc(100vh - 7.5rem);
             overflow: hidden;
             box-sizing: border-box;
-            padding: 0.9rem 1rem 1rem 1rem;
+            padding: 0.7rem 1rem 0.85rem 1rem;
             background: #fff;
             color: #1d2d37;
             font: 13.5px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
@@ -1072,6 +1077,7 @@
 
     function applyTabState(modal) {
         if (!modal) return;
+        const dialog = modal.querySelector(".modal-dialog");
         const body = modal.querySelector(".modal-body");
         const tabBar = modal.querySelector(".senecaSpreadsheetTabs");
         const isSpreadsheet = activeTab === "spreadsheet";
@@ -1079,6 +1085,9 @@
             tabBar.querySelectorAll(".senecaSpreadsheetTab").forEach((btn) => {
                 btn.setAttribute("aria-selected", String(btn.dataset.tab === activeTab));
             });
+        }
+        if (dialog) {
+            dialog.classList.toggle("senecaSpreadsheetModalWide", isSpreadsheet);
         }
         if (body) {
             body.classList.toggle("senecaSpreadsheetHiddenBody", isSpreadsheet);
