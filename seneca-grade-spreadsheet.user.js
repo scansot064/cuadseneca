@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Seneca grade spreadsheet
 // @namespace    https://seneca.juntadeandalucia.es/
-// @version      1.6.0
+// @version      1.7.0
 // @description  Edit all criteria for all students using Seneca's existing save flow.
 // @match        https://seneca.juntadeandalucia.es/*
 // @run-at       document-idle
@@ -24,86 +24,211 @@
     };
     let autosaveQueue = Promise.resolve();
     let autosavesPending = 0;
+    let activeTab = "individual";
     const style = document.createElement("style");
     style.textContent = `
-        #${panelId} {
-            position: fixed;
-            z-index: 2147483000;
-            inset: 4vh 4vw;
-            display: none;
-            overflow: auto;
-            box-sizing: border-box;
-            padding: 1rem;
-            border: 1px solid #777;
-            border-radius: 0.4rem;
+        .senecaSpreadsheetTabs {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.45rem 1rem 0 1rem;
+            background: #f3f6f8;
+            border-bottom: 1px solid #d5e0e7;
+        }
+
+        .senecaSpreadsheetTab {
+            position: relative;
+            padding: 0.45rem 0.95rem;
+            border: 1px solid transparent;
+            border-bottom: none;
+            border-radius: 0.35rem 0.35rem 0 0;
+            background: transparent;
+            color: #465c69;
+            font: 600 13px/1.3 inherit;
+            cursor: pointer;
+            margin-bottom: -1px;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .senecaSpreadsheetTab:hover {
+            background: #e6eef3;
+            color: #175c78;
+        }
+
+        .senecaSpreadsheetTab[aria-selected="true"] {
             background: #fff;
-            color: #212529;
-            box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.35);
-            font: 14px/1.4 Arial, sans-serif;
+            color: #175c78;
+            border-color: #d5e0e7;
+            border-bottom-color: #fff;
+        }
+
+        .senecaSpreadsheetHiddenBody {
+            display: none !important;
+        }
+
+        #${panelId} {
+            display: none;
+            flex: 1 1 auto;
+            flex-direction: column;
+            min-height: 0;
+            height: 611px;
+            max-height: calc(100vh - 10rem);
+            overflow: hidden;
+            box-sizing: border-box;
+            padding: 0.9rem 1rem 1rem 1rem;
+            background: #fff;
+            color: #1d2d37;
+            font: 13.5px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
         }
 
         #${panelId}.senecaSpreadsheetVisible {
-            display: block;
+            display: flex;
         }
 
         #${panelId} * {
             box-sizing: border-box;
         }
 
-        #${panelId} .senecaSpreadsheetHeader,
         #${panelId} .senecaSpreadsheetActions {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 0.6rem;
-            margin-bottom: 0.8rem;
+            gap: 0.5rem;
+            padding: 0.65rem 0.75rem;
+            margin-bottom: 0.6rem;
+            background: #f6f9fb;
+            border: 1px solid #d9e3ea;
+            border-radius: 0.35rem;
         }
 
-        #${panelId} .senecaSpreadsheetHeader {
-            justify-content: space-between;
-        }
-
-        #${panelId} h2 {
-            margin: 0;
-            font-size: 1.25rem;
-        }
-
-        #${panelId} button,
-        #${panelId} select,
-        #${panelId} input {
+        #${panelId} button {
             min-height: 2rem;
-            padding: 0.25rem 0.5rem;
+            padding: 0.35rem 0.75rem;
+            border: 1px solid #b6c6d1;
+            border-radius: 0.3rem;
+            background: #fff;
+            color: #1f333e;
+            font: 600 12.5px/1.2 inherit;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        #${panelId} button[data-action="load"] {
+            background: #175c78;
+            border-color: #175c78;
+            color: #fff;
+        }
+
+        #${panelId} button[data-action="load"]:hover:not(:disabled) {
+            background: #124960;
+        }
+
+        #${panelId} button[data-action="clear"] {
+            color: #a6261b;
+            border-color: #e4b9b5;
+            background: #fff9f8;
+        }
+
+        #${panelId} button:hover:not(:disabled) {
+            background: #eef4f8;
+            border-color: #8ba3b3;
+        }
+
+        #${panelId} button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #${panelId} select,
+        #${panelId} input[type="text"],
+        #${panelId} input[type="number"] {
+            min-height: 1.9rem;
+            padding: 0.2rem 0.45rem;
+            border: 1px solid #b9c8d2;
+            border-radius: 0.25rem;
+            background: #fff;
+            color: #172b36;
             font: inherit;
         }
 
+        #${panelId} input:focus {
+            outline: 2px solid #175c78;
+            outline-offset: 1px;
+            border-color: #175c78;
+        }
+
+        #${panelId} .senecaSpreadsheetHint {
+            margin: 0 0 0.55rem 0;
+            padding: 0.45rem 0.7rem;
+            background: #eef6fa;
+            border-left: 3px solid #175c78;
+            border-radius: 0.25rem;
+            color: #2b4452;
+            font-size: 12px;
+        }
+
         #${panelId} .senecaSpreadsheetStatus {
-            min-height: 1.5rem;
-            margin: 0.5rem 0;
+            min-height: 1.4rem;
+            margin: 0 0 0.55rem 0;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #175c78;
         }
 
         #${panelId} .senecaSpreadsheetTableWrap {
+            flex: 1 1 auto;
+            min-height: 0;
             overflow: auto;
-            max-height: calc(100% - 9rem);
-            border: 1px solid #dee2e6;
+            border: 1px solid #d5e0e7;
+            border-radius: 0.35rem;
         }
 
         #${panelId} table {
             width: 100%;
-            border-collapse: collapse;
+            border-collapse: separate;
+            border-spacing: 0;
         }
 
         #${panelId} th,
         #${panelId} td {
             padding: 0.45rem 0.6rem;
-            border-bottom: 1px solid #dee2e6;
+            border-bottom: 1px solid #e7eef2;
+            border-right: 1px solid #f0f4f7;
             text-align: left;
+        }
+
+        #${panelId} tbody tr:hover td {
+            background: #f2f8fb;
         }
 
         #${panelId} th {
             position: sticky;
             top: 0;
+            z-index: 2;
+            background: #f3f7f9;
+            color: #1d3542;
+            font-weight: 700;
+            font-size: 12.5px;
+            border-bottom: 2px solid #cfdce4;
+        }
+
+        #${panelId} th:first-child,
+        #${panelId} td:first-child {
+            position: sticky;
+            left: 0;
             z-index: 1;
-            background: #f1f3f5;
+            background: #fff;
+            min-width: 13rem;
+            font-weight: 600;
+        }
+
+        #${panelId} th:first-child {
+            z-index: 3;
+            background: #f3f7f9;
+        }
+
+        #${panelId} tbody tr:hover td:first-child {
+            background: #f2f8fb;
         }
 
         #${panelId} td:last-child {
@@ -116,17 +241,19 @@
         }
 
         #${panelId} .senecaSpreadsheetGrade {
-            width: 5.5rem;
+            width: 5rem;
             text-align: center;
         }
 
         #${panelId} .senecaSpreadsheetGrade.senecaSpreadsheetInvalid {
             border-color: #dc3545;
             outline: 1px solid #dc3545;
+            background: #fff5f5;
         }
 
         #${panelId} .senecaSpreadsheetCriterionMaximum {
-            width: 5.5rem;
+            width: 4.5rem;
+            text-align: center;
         }
 
         #${panelId} .senecaSpreadsheetCriterionMaximumLabel {
@@ -135,8 +262,9 @@
             justify-content: center;
             gap: 0.25rem;
             margin-top: 0.3rem;
-            font-size: 0.85em;
+            font-size: 11.5px;
             font-weight: normal;
+            color: #4f6573;
         }
 
         #${panelId} .senecaSpreadsheetCriterionMaximum:invalid {
@@ -148,10 +276,15 @@
             display: inline-flex;
             align-items: center;
             gap: 0.4rem;
+            margin-left: auto;
+            font-size: 12.5px;
+            color: #2c4350;
+            cursor: pointer;
         }
 
         #${panelId} .senecaSpreadsheetRowStatus {
-            color: #555;
+            color: #536b79;
+            font-size: 12px;
             white-space: nowrap;
         }
     `;
@@ -159,28 +292,22 @@
 
     const panel = document.createElement("section");
     panel.id = panelId;
-    panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-modal", "true");
-    panel.setAttribute("aria-labelledby", `${panelId}-title`);
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-label", "Planilla de calificaciones");
     panel.innerHTML = `
-        <div class="senecaSpreadsheetHeader">
-            <h2 id="${panelId}-title">Notas por alumnado</h2>
-            <button type="button" data-action="close" aria-label="Cerrar planilla">Cerrar</button>
-        </div>
         <div class="senecaSpreadsheetActions">
             <button type="button" data-action="load">Cargar alumnado</button>
             <button type="button" data-action="copy" title="Copiar la nota del primer criterio solo a las celdas vacías" disabled>Copiar 1.ª nota a vacías</button>
             <button type="button" data-action="clear" title="Borrar todas las notas de la planilla y guardarlo en Séneca" disabled>Borrar todas las notas</button>
             <label class="senecaSpreadsheetValidation">
                 <input type="checkbox" data-role="allow-below-one">
-                Esta clase permite valores menores de 1
+                Permitir valores &lt; 1
             </label>
         </div>
-        <p>La carga recorre el alumnado y guarda las notas actuales sin cambios mediante Seneca. Indica el máximo de cada criterio en su encabezado; déjalo vacío para introducir notas sobre 10. Al salir de una casilla válida, sus cambios se guardan automáticamente. Borrar las notas también las elimina en Séneca.</p>
-        <p class="senecaSpreadsheetStatus" data-role="status" aria-live="polite"></p>
+        <p class="senecaSpreadsheetHint">La carga recorre el alumnado y guarda las notas actuales sin cambios mediante Séneca. Indica el máximo de cada criterio en su encabezado (vacío = sobre 10). Al salir de una casilla válida se autoguarda.</p>
+        <p class="senecaSpreadsheetStatus" data-role="status" aria-live="polite">Pulsa «Cargar alumnado» para ver todos los criterios en columnas.</p>
         <div class="senecaSpreadsheetTableWrap" data-role="table"></div>
     `;
-    document.body.append(panel);
 
     const status = panel.querySelector('[data-role="status"]');
     const tableContainer = panel.querySelector('[data-role="table"]');
@@ -235,7 +362,6 @@
             input.disabled = controlsDisabled;
         });
         allowBelowOneCheckbox.disabled = controlsDisabled;
-        panel.querySelector('[data-action="close"]').disabled = controlsDisabled;
         panel.querySelectorAll(".senecaSpreadsheetGrade").forEach((input) => {
             input.disabled = controlsDisabled;
         });
@@ -551,7 +677,7 @@
 
     function getGradeInput(modal, criterionId) {
         const input = modal.querySelector(`#${CSS.escape(criterionId)}`);
-        if (!(input instanceof HTMLInputElement) || input.type !== "number") {
+        if (!(input instanceof HTMLInputElement) || (input.type !== "number" && input.type !== "text")) {
             throw new Error("No se encontró una casilla de nota del criterio.");
         }
         return input;
@@ -944,31 +1070,60 @@
         }
     });
 
-    function addOpenButton() {
-        if (!panel.isConnected && document.body) {
-            document.body.append(panel);
+    function applyTabState(modal) {
+        if (!modal) return;
+        const body = modal.querySelector(".modal-body");
+        const tabBar = modal.querySelector(".senecaSpreadsheetTabs");
+        const isSpreadsheet = activeTab === "spreadsheet";
+        if (tabBar) {
+            tabBar.querySelectorAll(".senecaSpreadsheetTab").forEach((btn) => {
+                btn.setAttribute("aria-selected", String(btn.dataset.tab === activeTab));
+            });
         }
+        if (body) {
+            body.classList.toggle("senecaSpreadsheetHiddenBody", isSpreadsheet);
+        }
+        panel.classList.toggle("senecaSpreadsheetVisible", isSpreadsheet);
+    }
+
+    function addOpenButton() {
         const modal = getModal();
         if (!modal) {
+            activeTab = "individual";
+            panel.classList.remove("senecaSpreadsheetVisible");
             return;
         }
 
-        const toolbar = modal.querySelector(".modalToolbar");
-        if (!toolbar || toolbar.querySelector(".senecaSpreadsheetOpen")) {
+        const content = modal.querySelector(".modal-content");
+        const header = content?.querySelector(".modal-header");
+        const body = content?.querySelector(".modal-body");
+        if (!content || !header || !body) {
             return;
         }
 
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "btn btn-sm btn-primary senecaSpreadsheetOpen";
-        button.textContent = "Planilla";
-        button.addEventListener("click", () => {
-            panel.remove();
-            modal.append(panel);
-            panel.classList.add("senecaSpreadsheetVisible");
-            status.textContent = "Carga el alumnado para ver todos los criterios en columnas.";
-        });
-        toolbar.append(button);
+        let tabBar = content.querySelector(".senecaSpreadsheetTabs");
+        if (!tabBar) {
+            tabBar = document.createElement("div");
+            tabBar.className = "senecaSpreadsheetTabs";
+            tabBar.setAttribute("role", "tablist");
+            tabBar.innerHTML = `
+                <button type="button" class="senecaSpreadsheetTab" role="tab" data-tab="individual" aria-selected="true">Vista individual</button>
+                <button type="button" class="senecaSpreadsheetTab" role="tab" data-tab="spreadsheet" aria-selected="false">Planilla completa</button>
+            `;
+            tabBar.addEventListener("click", (event) => {
+                const tabBtn = event.target instanceof Element ? event.target.closest(".senecaSpreadsheetTab") : null;
+                if (!tabBtn) return;
+                activeTab = tabBtn.dataset.tab === "spreadsheet" ? "spreadsheet" : "individual";
+                applyTabState(modal);
+            });
+            header.insertAdjacentElement("afterend", tabBar);
+        }
+
+        if (panel.parentElement !== content) {
+            body.insertAdjacentElement("afterend", panel);
+        }
+
+        applyTabState(modal);
     }
 
     addOpenButton();

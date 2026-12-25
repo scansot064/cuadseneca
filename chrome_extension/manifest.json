@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Cuaderno Séneca - Mejoras",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "Mejoras opcionales para la navegación, el cuaderno y los mensajes de Séneca.",
   "permissions": ["storage", "scripting"],
   "host_permissions": ["https://seneca.juntadeandalucia.es/*"],

@@ -1,16 +1,16 @@
 # Planilla de calificaciones
 
-Userscript: [`seneca-grade-spreadsheet.user.js`](../seneca-grade-spreadsheet.user.js) — versión 1.6.0.
+Userscript: [`seneca-grade-spreadsheet.user.js`](../seneca-grade-spreadsheet.user.js) — versión 1.7.0.
 
 ## Qué hace
 
-Añade el botón **Planilla** a la ventana de calificación. La tabla muestra estudiantes en filas, criterios en columnas —identificados por el código breve del criterio— y una casilla de nota por cada combinación de estudiante y criterio.
+Añade las pestañas **Vista individual** y **Planilla completa** dentro de la propia ventana de calificación de Séneca, evitando ventanas superpuestas. La tabla muestra estudiantes en filas (con columna fija de nombres), criterios en columnas —identificados por el código breve del criterio— y una casilla de nota por cada combinación de estudiante y criterio.
 
 ## Uso
 
 1. Abre en Séneca la ventana de calificación de la actividad.
-2. Pulsa **Planilla**.
-3. Antes de cargar, marca **Esta clase permite valores menores de 1** si corresponde a la clase. Sin marcar, se admiten notas de 1 a 10; marcada, de 0 a 10. Las casillas vacías se permiten. Se admite coma o punto decimal.
+2. Cambia a la pestaña **Planilla completa** en la parte superior de la ventana.
+3. Antes de cargar, marca **Permitir valores < 1** si corresponde a la clase. Sin marcar, se admiten notas de 1 a 10; marcada, de 0 a 10. Las casillas vacías se permiten. Se admite coma o punto decimal.
 4. Pulsa **Cargar alumnado** y espera a que el script recorra la lista y cargue todas las notas. El progreso se muestra en la parte superior.
 5. Si un criterio se puntúa sobre un máximo distinto de 10, introduce ese máximo en **Máx.** en el encabezado de su columna. Cada criterio tiene su propio máximo; déjalo vacío para introducir notas directamente sobre 10.
 6. Edita las casillas necesarias. En las columnas con un máximo indicado, introduce una puntuación entre 0 y ese máximo: al salir de la casilla se convierte a una nota sobre 10 con dos decimales (por ejemplo, 2 de 3 se convierte en 6,67 y 5 de 7 en 7,14). Si la clase no permite notas inferiores a 1, el resultado mínimo es 1. La casilla muestra la nota convertida; las notas ya cargadas o convertidas no se vuelven a convertir. Para introducir otra nota, escribe la puntuación original de nuevo.
