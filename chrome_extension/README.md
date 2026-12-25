@@ -4,10 +4,11 @@ Extensión local no oficial que reúne ocho mejoras de Séneca. No necesita Tamp
 
 ## Instalar en Chrome
 
-1. Abre `chrome://extensions` y activa **Modo de desarrollador**.
-2. Selecciona **Cargar descomprimida** y elige esta carpeta, la que contiene `manifest.json`.
-3. Abre o recarga Séneca. Pulsa el icono de la extensión para activar o desactivar funciones; después recarga Séneca.
-4. Desactiva las versiones de Tampermonkey de estas funciones para evitar que se ejecuten dos veces.
+1. Descarga el archivo `.zip` de la última versión en **GitHub Releases** y descomprímelo (o clona el repositorio y usa esta carpeta).
+2. Abre `chrome://extensions` y activa **Modo de desarrollador**.
+3. Selecciona **Cargar descomprimida** y elige la carpeta descomprimida (la que contiene `manifest.json`).
+4. Abre o recarga Séneca. Pulsa el icono de la extensión para activar o desactivar funciones; después recarga Séneca.
+5. Desactiva las versiones de Tampermonkey de estas funciones para evitar que se ejecuten dos veces.
 
 El punto verde del icono indica que al menos una función está activada; los cambios se aplican al recargar Séneca. La página **Información y privacidad** está disponible desde la ventana de la extensión.
 
