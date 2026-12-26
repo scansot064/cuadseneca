@@ -1,0 +1,673 @@
+// ==UserScript==
+// @name         Séneca - Planilla de observaciones
+// @namespace    cuadseneca-observaciones-planilla
+// @version      1.11.2
+// @description  Planilla de observaciones por estudiante con comentario, publicar a tutores legales, compartir y evaluación; guarda en sesión, permite pegar y guardar con un clic y hace que los botones de alumno anterior/siguiente guarden el texto antes de navegar.
+// @match        https://seneca.juntadeandalucia.es/seneca/*
+// @run-at       document-idle
+// @noframes
+// @grant        none
+// ==/UserScript==
+
+(function () {
+    'use strict';
+
+    const storageKey = 'cuadseneca-observaciones-planilla-v1';
+    const pendingNavKey = 'cuadseneca-observaciones-pending-nav-v1';
+    const MAX_OBSERVATION_LENGTH = 2000;
+    const panelId = 'cuadseneca-observaciones-planilla';
+    const tabBarId = 'cuadseneca-observaciones-planilla-tabs';
+    const pasteButtonId = 'cuadseneca-observaciones-paste';
+    const state = {
+        activeTab: 'individual',
+        students: [],
+        observations: Object.create(null),
+        evaluationOptions: [],
+        navTriggeredThisLoad: false
+    };
+
+    function getForm() {
+        const field = document.querySelector('#TEXTO_1');
+        return field ? field.form || field.closest('form') : null;
+    }
+
+    function getStudentSelector() {
+        return document.querySelector('#COMBO_REGISTROS_');
+    }
+
+    function getStudentKey(option) {
+        return option ? option.textContent.trim() : '';
+    }
+
+    function getStudents(selector) {
+        return Array.from(selector.options)
+            .filter(option => option.value !== '')
+            .map(option => ({ id: getStudentKey(option), name: option.textContent.trim() }))
+            .filter(student => student.id !== '');
+    }
+
+    function emptyObservation() {
+        return { text: '', publishParents: false, share: false, evaluation: '' };
+    }
+
+    function readCache() {
+        try {
+            const value = sessionStorage.getItem(storageKey);
+            const cache = value ? JSON.parse(value) : null;
+            if (!cache || typeof cache !== 'object') {
+                return { observations: {}, evaluationOptions: [] };
+            }
+            const observations = Object.create(null);
+            if (cache.observations && typeof cache.observations === 'object') {
+                Object.keys(cache.observations).forEach(id => {
+                    observations[id] = { ...emptyObservation(), ...cache.observations[id] };
+                });
+            } else if (cache.comments && typeof cache.comments === 'object') {
+                Object.keys(cache.comments).forEach(id => {
+                    observations[id] = { ...emptyObservation(), text: String(cache.comments[id] || '') };
+                });
+            }
+            return {
+                observations,
+                evaluationOptions: Array.isArray(cache.evaluationOptions) ? cache.evaluationOptions : []
+            };
+        } catch (error) {
+            console.error('[Cuaderno Séneca] No se pudieron leer los comentarios de la planilla:', error);
+            return { observations: {}, evaluationOptions: [] };
+        }
+    }
+
+    function writeCache() {
+        try {
+            sessionStorage.setItem(storageKey, JSON.stringify({
+                observations: state.observations,
+                evaluationOptions: state.evaluationOptions,
+                updatedAt: new Date().toISOString()
+            }));
+            return true;
+        } catch (error) {
+            console.error('[Cuaderno Séneca] No se pudieron guardar los comentarios de la planilla:', error);
+            return false;
+        }
+    }
+
+    function getObservation(studentId) {
+        if (!state.observations[studentId]) {
+            state.observations[studentId] = emptyObservation();
+        }
+        return state.observations[studentId];
+    }
+
+    function getEvaluationOptions() {
+        const original = document.querySelector('#EVALUACIONES_1');
+        if (original) {
+            state.evaluationOptions = Array.from(original.options).map(option => ({
+                value: option.value,
+                text: option.textContent.trim()
+            }));
+            if (original.value && original.value !== '-1') {
+                state.students.forEach(student => {
+                    const observation = getObservation(student.id);
+                    if (!observation.evaluation) {
+                        observation.evaluation = original.value;
+                    }
+                });
+            }
+        }
+        return state.evaluationOptions;
+    }
+
+    function setPanelStatus(message) {
+        const panel = document.getElementById(panelId);
+        const status = panel && panel.querySelector('[data-role="status"]');
+        if (status) status.textContent = message;
+    }
+
+    function buildTabBar(form) {
+        const tabBar = document.createElement('div');
+        tabBar.id = tabBarId;
+        tabBar.setAttribute('role', 'tablist');
+        tabBar.style.cssText = 'display:flex;gap:0.25rem;margin:0.5rem 0;border-bottom:1px solid #d5e0e7';
+        [
+            { id: 'individual', label: 'Individual' },
+            { id: 'planilla', label: 'Planilla de comentarios' }
+        ].forEach(tab => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.tab = tab.id;
+            button.setAttribute('role', 'tab');
+            button.textContent = tab.label;
+            button.style.cssText = 'padding:0.45rem 0.95rem;border:1px solid #d5e0e7;background:#fff;cursor:pointer';
+            button.addEventListener('click', () => setActiveTab(tab.id));
+            tabBar.append(button);
+        });
+        form.parentNode.insertBefore(tabBar, form);
+    }
+
+    function buildPanel(form) {
+        const panel = document.createElement('section');
+        panel.id = panelId;
+        panel.style.cssText = 'margin:0.5rem 0 1rem';
+
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem;flex-wrap:wrap';
+        const saveSessionButton = document.createElement('button');
+        saveSessionButton.type = 'button';
+        saveSessionButton.textContent = 'Guardar comentarios en sesión';
+        saveSessionButton.addEventListener('click', saveComments);
+        const clearSessionButton = document.createElement('button');
+        clearSessionButton.type = 'button';
+        clearSessionButton.textContent = 'Limpiar comentarios de sesión';
+        clearSessionButton.addEventListener('click', clearComments);
+        const status = document.createElement('span');
+        status.dataset.role = 'status';
+        status.setAttribute('role', 'status');
+        status.style.cssText = 'font-size:0.85rem;color:#175c78';
+        actions.append(saveSessionButton, clearSessionButton, status);
+
+        const hint = document.createElement('p');
+        hint.textContent = 'Un comentario por estudiante, con publicar a tutores legales, compartir y evaluación. Los cambios se guardan automáticamente en sesión y se conservan al alternar entre pestañas. En la vista Individual, usa «Pegar desde planilla y guardar» junto al selector de alumno para rellenar y guardar con un clic; si hay cambios sin guardar (edición o borrado) y pulsas alumno anterior/siguiente, se guardarán antes de navegar.';
+        hint.style.cssText = 'font-size:0.85rem;color:#2b4452';
+
+        const tableWrap = document.createElement('div');
+        tableWrap.dataset.role = 'table';
+        tableWrap.style.cssText = 'overflow:auto;max-height:70vh;border:1px solid #d5e0e7';
+
+        panel.append(actions, hint, tableWrap);
+        form.parentNode.insertBefore(panel, form);
+    }
+
+    function buildCell(tag, className) {
+        const cell = document.createElement(tag);
+        cell.className = className;
+        cell.style.cssText = 'padding:0.45rem 0.6rem;border-bottom:1px solid #e7eef2;vertical-align:top';
+        return cell;
+    }
+
+    function createCharCounter(textarea) {
+        const counter = document.createElement('div');
+        counter.dataset.role = 'char-counter';
+        counter.style.cssText = 'font-size:0.75rem;text-align:right;margin-top:0.15rem';
+        const update = () => {
+            const remaining = MAX_OBSERVATION_LENGTH - textarea.value.length;
+            counter.textContent = `${remaining} caracteres restantes`;
+            if (remaining < 0) counter.style.color = '#a40000';
+            else if (remaining <= 200) counter.style.color = '#b26a00';
+            else counter.style.color = '#2b4452';
+        };
+        textarea.addEventListener('input', update);
+        update();
+        return counter;
+    }
+
+    function enhanceIndividualTextCounter() {
+        const texto = document.querySelector('#TEXTO_1');
+        if (!texto || texto.dataset.cuadsenecaCounter === '1') return;
+        texto.dataset.cuadsenecaCounter = '1';
+        texto.parentNode.insertBefore(createCharCounter(texto), texto.nextSibling);
+    }
+
+    let borradoArmado = null;
+
+    function parsearBotonBorrado(elemento) {
+        const onclick = elemento.getAttribute('onclick') || '';
+        const inicio = onclick.indexOf('borrarFilaTabla(');
+        if (inicio < 0) return null;
+        const fin = onclick.indexOf(')', inicio);
+        if (fin < 0) return null;
+        const args = onclick.slice(inicio + 'borrarFilaTabla('.length, fin).split(',');
+        const fila = args[0].trim();
+        if (!fila) return null;
+        const idTabla = args[1] ? args[1].trim().replace(/^['"]|['"]$/g, '') : '';
+        return { fila, idTabla };
+    }
+
+    function localizarBotonBorrado(fila) {
+        const elementos = Array.from(document.querySelectorAll('[onclick]'));
+        return elementos.find(elemento => {
+            const datos = parsearBotonBorrado(elemento);
+            return datos && datos.fila === String(fila);
+        }) || null;
+    }
+
+    function desarmarBorrado() {
+        if (!borradoArmado) return;
+        const { button, nodosOriginales, tituloOriginal, cancelar } = borradoArmado;
+        if (cancelar) cancelar.remove();
+        button.replaceChildren(...nodosOriginales);
+        if (tituloOriginal) button.setAttribute('title', tituloOriginal);
+        else if (typeof button.removeAttribute === 'function') button.removeAttribute('title');
+        delete button.dataset.cuadsenecaArmado;
+        borradoArmado = null;
+    }
+
+    function armarBorrado(button, fila, idTabla) {
+        const nodosOriginales = button.childNodes ? Array.from(button.childNodes) : Array.from(button.children);
+        const tituloOriginal = button.getAttribute('title');
+        const icono = document.createElement('span');
+        icono.textContent = '✓';
+        icono.style.cssText = 'font-weight:bold;color:#1a7a1a';
+        button.replaceChildren(icono);
+        button.dataset.cuadsenecaArmado = '1';
+        button.setAttribute('title', 'Confirmar borrado: pulsa de nuevo para eliminar');
+        const cancelar = document.createElement('button');
+        cancelar.type = 'button';
+        cancelar.textContent = '✗';
+        cancelar.dataset.role = 'cancelar-borrado';
+        cancelar.setAttribute('title', 'Cancelar borrado');
+        cancelar.style.cssText = 'margin-left:0.3rem;color:#a40000;font-weight:bold;cursor:pointer;border:1px solid #a40000;background:#fff;border-radius:0.25rem;padding:0 0.35rem';
+        cancelar.addEventListener('click', (event) => {
+            event.preventDefault();
+            if (typeof event.stopPropagation === 'function') event.stopPropagation();
+            desarmarBorrado();
+        });
+        if (button.parentNode) button.parentNode.insertBefore(cancelar, button.nextSibling);
+        borradoArmado = { button, fila, idTabla, nodosOriginales, tituloOriginal, cancelar };
+    }
+
+    function ejecutarBorradoOriginal(original, fila, idTabla) {
+        const confirmOriginal = window.confirm;
+        window.confirm = () => true;
+        try {
+            original(fila, idTabla);
+        } finally {
+            window.confirm = confirmOriginal;
+        }
+    }
+
+    function instalarConfirmacionBorradoIcono() {
+        if (window.__cuadsenecaBorradoIcono) return;
+        if (typeof window.borrarFilaTabla !== 'function') return;
+        window.__cuadsenecaBorradoIcono = true;
+        const original = window.borrarFilaTabla;
+
+        const wrapper = function (fila, idTabla) {
+            if (borradoArmado && borradoArmado.fila === String(fila)) {
+                const armado = borradoArmado;
+                desarmarBorrado();
+                ejecutarBorradoOriginal(original, armado.fila, armado.idTabla);
+                return;
+            }
+            let vinculada = false;
+            try {
+                vinculada = getValorCampo(`X_ALUCONCON_${fila}`) !== '';
+            } catch (error) { /* si no se puede evaluar, armamos la confirmación */ }
+            const button = vinculada ? null : localizarBotonBorrado(fila);
+            if (vinculada || !button) {
+                original(fila, idTabla);
+                return;
+            }
+            armarBorrado(button, String(fila), idTabla);
+        };
+        wrapper.__cuadsenecaIcono = true;
+        window.borrarFilaTabla = wrapper;
+
+        document.addEventListener('click', (event) => {
+            if (!borradoArmado) return;
+            const target = event.target instanceof Element ? event.target : null;
+            const cancelar = borradoArmado.cancelar;
+            if (cancelar && (cancelar === target || (typeof cancelar.contains === 'function' && cancelar.contains(target)))) return;
+            const button = borradoArmado.button;
+            const dentro = typeof button.contains === 'function' ? button.contains(target) : button === target;
+            if (!dentro) desarmarBorrado();
+        }, true);
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && borradoArmado) {
+                event.preventDefault();
+                desarmarBorrado();
+            }
+        }, true);
+    }
+
+    function buildCommentInput(student) {
+        const observation = getObservation(student.id);
+        const input = document.createElement('textarea');
+        input.rows = 2;
+        input.dataset.role = 'comment';
+        input.dataset.studentId = student.id;
+        input.setAttribute('aria-label', `Comentario de ${student.name}`);
+        input.value = observation.text;
+        input.style.cssText = 'width:100%;box-sizing:border-box;font:inherit';
+        input.addEventListener('input', () => {
+            getObservation(student.id).text = input.value;
+            writeCache();
+        });
+        return input;
+    }
+
+    function buildCheckbox(student, role, label, checkedKey) {
+        const wrapper = document.createElement('label');
+        wrapper.style.cssText = 'display:flex;align-items:center;gap:0.3rem;font-size:0.85rem;white-space:nowrap';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.dataset.role = role;
+        input.dataset.studentId = student.id;
+        input.checked = getObservation(student.id)[checkedKey];
+        input.addEventListener('change', () => {
+            getObservation(student.id)[checkedKey] = input.checked;
+            writeCache();
+        });
+        wrapper.append(input, document.createTextNode(label));
+        return wrapper;
+    }
+
+    function buildEvaluationSelect(student) {
+        const observation = getObservation(student.id);
+        const select = document.createElement('select');
+        select.dataset.role = 'evaluation';
+        select.dataset.studentId = student.id;
+        select.setAttribute('aria-label', `Evaluación de ${student.name}`);
+        select.style.cssText = 'font:inherit;max-width:100%';
+        const options = getEvaluationOptions();
+        if (!options.length) {
+            const option = document.createElement('option');
+            option.value = '';
+            option.textContent = 'Sin opciones de evaluación en este contexto';
+            option.disabled = true;
+            option.selected = true;
+            select.append(option);
+            return select;
+        }
+        options.forEach(item => {
+            const option = document.createElement('option');
+            option.value = item.value;
+            option.textContent = item.text;
+            select.append(option);
+        });
+        select.value = observation.evaluation || options[0].value;
+        select.addEventListener('change', () => {
+            getObservation(student.id).evaluation = select.value;
+            writeCache();
+        });
+        return select;
+    }
+
+    function renderTable(panel) {
+        const wrap = panel.querySelector('[data-role="table"]');
+        wrap.replaceChildren();
+        if (!state.students.length) {
+            const message = document.createElement('p');
+            message.textContent = 'No se encontró alumnado en el selector de la página.';
+            wrap.append(message);
+            return;
+        }
+
+        const table = document.createElement('table');
+        table.style.cssText = 'width:100%;border-collapse:collapse';
+        const headRow = document.createElement('tr');
+        ['Alumnado', 'Comentario', 'Publicar a tutores', 'Compartir', 'Evaluación'].forEach(text => {
+            const th = document.createElement('th');
+            th.textContent = text;
+            th.style.cssText = 'text-align:left;padding:0.45rem 0.6rem;border-bottom:2px solid #cfdce4;background:#f3f7f9';
+            headRow.append(th);
+        });
+        const thead = document.createElement('thead');
+        thead.append(headRow);
+
+        const tbody = document.createElement('tbody');
+        state.students.forEach(student => {
+            const row = document.createElement('tr');
+            const nameCell = buildCell('td');
+            nameCell.style.minWidth = '13rem';
+            nameCell.textContent = student.name;
+            const commentCell = buildCell('td');
+            commentCell.style.width = '100%';
+            const commentInput = buildCommentInput(student);
+            commentCell.append(commentInput, createCharCounter(commentInput));
+            const publishCell = buildCell('td');
+            publishCell.append(buildCheckbox(student, 'publish-parents', 'Publicar', 'publishParents'));
+            const shareCell = buildCell('td');
+            shareCell.append(buildCheckbox(student, 'share', 'Compartir', 'share'));
+            const evaluationCell = buildCell('td');
+            evaluationCell.append(buildEvaluationSelect(student));
+            row.append(nameCell, commentCell, publishCell, shareCell, evaluationCell);
+            tbody.append(row);
+        });
+
+        table.append(thead, tbody);
+        wrap.append(table);
+    }
+
+    function syncFieldsFromPanel() {
+        const panel = document.getElementById(panelId);
+        if (!panel) return;
+        panel.querySelectorAll('textarea[data-role="comment"]').forEach(input => {
+            getObservation(input.dataset.studentId).text = input.value;
+        });
+        panel.querySelectorAll('input[data-role="publish-parents"]').forEach(input => {
+            getObservation(input.dataset.studentId).publishParents = input.checked;
+        });
+        panel.querySelectorAll('input[data-role="share"]').forEach(input => {
+            getObservation(input.dataset.studentId).share = input.checked;
+        });
+        panel.querySelectorAll('select[data-role="evaluation"]').forEach(select => {
+            getObservation(select.dataset.studentId).evaluation = select.value;
+        });
+    }
+
+    function saveComments() {
+        syncFieldsFromPanel();
+        const withText = Object.values(state.observations).filter(item => item.text.trim() !== '').length;
+        setPanelStatus(writeCache()
+            ? `Observaciones guardadas en sesión (${withText} con comentario).`
+            : 'No se pudieron guardar los comentarios en esta pestaña.');
+    }
+
+    function clearComments() {
+        const confirmed = window.confirm('¿Borrar todos los comentarios guardados en sesión de la planilla? No se enviará nada a Séneca y no se puede deshacer.');
+        if (!confirmed) return;
+        state.observations = Object.create(null);
+        try {
+            sessionStorage.removeItem(storageKey);
+        } catch (error) {
+            console.error('[Cuaderno Séneca] No se pudieron borrar los comentarios de la planilla:', error);
+        }
+        const panel = document.getElementById(panelId);
+        if (panel && state.activeTab === 'planilla') {
+            renderTable(panel);
+        }
+        setPanelStatus('Comentarios de sesión borrados.');
+    }
+
+    function getCurrentObservation() {
+        const selector = getStudentSelector();
+        if (!selector || selector.selectedIndex < 0) return null;
+        const id = getStudentKey(selector.options[selector.selectedIndex]);
+        return id ? state.observations[id] || null : null;
+    }
+
+    function buildPasteButton(selector) {
+        if (document.getElementById(pasteButtonId)) return;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.id = pasteButtonId;
+        button.textContent = 'Pegar desde planilla y guardar';
+        button.style.cssText = 'margin:0 0.4rem;padding:0.25rem 0.65rem;border:1px solid #b6c6d1;border-radius:0.3rem;background:#fff;color:#1b2a33;cursor:pointer';
+        [
+            ['display', 'inline-flex'],
+            ['align-items', 'center'],
+            ['flex', '0 0 auto'],
+            ['width', 'auto'],
+            ['max-width', 'none'],
+            ['height', 'auto'],
+            ['max-height', 'none'],
+            ['min-width', 'max-content'],
+            ['padding', '0.25rem 0.65rem'],
+            ['margin', '0 0.4rem'],
+            ['box-sizing', 'border-box'],
+            ['white-space', 'nowrap'],
+            ['overflow', 'visible'],
+            ['text-indent', '0'],
+            ['line-height', '1.2'],
+            ['font-family', 'inherit'],
+            ['font-size', '0.875rem'],
+            ['color', '#1b2a33']
+        ].forEach(([property, value]) => button.style.setProperty(property, value, 'important'));
+        button.addEventListener('click', pasteAndSaveFromPlanilla);
+        selector.parentNode.insertBefore(button, selector.nextSibling);
+    }
+
+    function pasteAndSaveFromPlanilla() {
+        const form = getForm();
+        if (!form) return;
+        const observation = getCurrentObservation();
+        if (!observation || !observation.text) {
+            window.alert('No hay ninguna observación guardada en la planilla para este alumno.');
+            return;
+        }
+        const texto = form.querySelector('#TEXTO_1');
+        const publicar = form.querySelector('#PUBLICAR_PADRES_1');
+        const compartir = form.querySelector('#COMPARTIR_1');
+        const evaluacion = form.querySelector('#EVALUACIONES_1');
+        if (texto) {
+            texto.value = observation.text;
+            texto.dispatchEvent(new Event('input', { bubbles: true }));
+            texto.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (evaluacion && observation.evaluation) {
+            evaluacion.value = observation.evaluation;
+            evaluacion.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (publicar && publicar.checked !== Boolean(observation.publishParents)) {
+            publicar.click();
+        }
+        if (compartir && compartir.checked !== Boolean(observation.share)) {
+            compartir.click();
+        }
+        if (typeof window.aceptar === 'function') {
+            window.aceptar();
+        } else {
+            window.alert('Observación pegada, pero no se encontró la función de guardado (aceptar) de Séneca. Pulsa el botón original de guardado de Séneca.');
+        }
+    }
+
+    function isStudentNavigationButton(element) {
+        return element && element.tagName === 'BUTTON'
+            && /pasarAntSig\s*\(/.test(element.getAttribute('onclick') || '');
+    }
+
+    function getNavigationButtons() {
+        return Array.from(document.querySelectorAll('button')).filter(isStudentNavigationButton)
+            .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+    }
+
+    function navigationDirection(button) {
+        const match = /pasarAntSig\(\s*(true|false)/.exec(button.getAttribute('onclick') || '');
+        if (match) return match[1] === 'true' ? 1 : -1;
+        const buttons = getNavigationButtons();
+        if (buttons.length < 2) return 1;
+        return buttons[buttons.length - 1] === button ? 1 : -1;
+    }
+
+    function getNavigationButton(direction) {
+        const buttons = getNavigationButtons();
+        const exact = buttons.find(button => navigationDirection(button) === direction);
+        if (exact) return exact;
+        if (!buttons.length) return null;
+        return direction > 0 ? buttons[buttons.length - 1] : buttons[0];
+    }
+
+    function isFormDirty() {
+        try {
+            if (typeof window.combCheckSum === 'function') {
+                return !window.combCheckSum();
+            }
+        } catch (error) { /* sin acción */ }
+        const form = getForm();
+        const texto = form && form.querySelector('#TEXTO_1');
+        return Boolean(texto && texto.value !== '');
+    }
+
+    document.addEventListener('click', function (event) {
+        const button = event.target instanceof Element ? event.target.closest('button') : null;
+        if (!isStudentNavigationButton(button)) return;
+        if (!isFormDirty()) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (typeof window.aceptar !== 'function') {
+            window.alert('No se encontró la función de guardado (aceptar) de Séneca; no se ha navegado para no perder el texto.');
+            return;
+        }
+        const direction = navigationDirection(button);
+        try {
+            sessionStorage.setItem(pendingNavKey, JSON.stringify({ direction }));
+        } catch (error) {
+            return;
+        }
+        state.navTriggeredThisLoad = true;
+        window.aceptar();
+    }, true);
+
+    function resumePendingNavigation() {
+        if (state.navTriggeredThisLoad) return;
+        let pending = null;
+        try {
+            const raw = sessionStorage.getItem(pendingNavKey);
+            if (raw) pending = JSON.parse(raw);
+        } catch (error) {
+            return;
+        }
+        if (!pending) return;
+        const form = getForm();
+        const button = getNavigationButton(pending.direction);
+        if (!form || !button || typeof window.pasarAntSig !== 'function') return;
+        try { sessionStorage.removeItem(pendingNavKey); } catch (error) { /* sin acción */ }
+        if (isFormDirty()) {
+            window.alert('La observación no se guardó; revisa el guardado antes de continuar con el siguiente alumno.');
+            return;
+        }
+        button.click();
+    }
+
+    function setActiveTab(tab) {
+        syncFieldsFromPanel();
+        writeCache();
+        state.activeTab = tab === 'planilla' ? 'planilla' : 'individual';
+        const isPlanilla = state.activeTab === 'planilla';
+        const form = getForm();
+        const selector = getStudentSelector();
+        if (form) form.style.display = isPlanilla ? 'none' : '';
+        const group = selector ? selector.closest('.form-group') : null;
+        if (group) group.style.display = isPlanilla ? 'none' : '';
+        const panel = document.getElementById(panelId);
+        if (panel) {
+            panel.style.display = isPlanilla ? '' : 'none';
+            if (isPlanilla && !panel.querySelector('table')) renderTable(panel);
+        }
+        document.querySelectorAll(`#${tabBarId} button`).forEach(button => {
+            const selected = button.dataset.tab === state.activeTab;
+            button.setAttribute('aria-selected', String(selected));
+            button.style.background = selected ? '#e6eef3' : '#fff';
+        });
+    }
+
+    function init() {
+        const form = getForm();
+        const selector = getStudentSelector();
+        if (!form || !selector || document.getElementById(tabBarId)) return;
+        const cache = readCache();
+        state.students = getStudents(selector);
+        state.observations = cache.observations;
+        state.evaluationOptions = cache.evaluationOptions;
+        buildTabBar(form);
+        buildPanel(form);
+        buildPasteButton(selector);
+        enhanceIndividualTextCounter();
+        instalarConfirmacionBorradoIcono();
+        setActiveTab('individual');
+    }
+
+    init();
+    resumePendingNavigation();
+
+    let scheduled = false;
+    const observer = new MutationObserver(() => {
+        if (scheduled) return;
+        scheduled = true;
+        requestAnimationFrame(() => {
+            scheduled = false;
+            init();
+        });
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+}());

@@ -8,7 +8,9 @@ const features = [
     { id: 'menus', file: 'scripts/seneca-menu-flyouts.user.js', allFrames: false, defaultEnabled: true },
     { id: 'messages', file: 'scripts/seneca-mensajes-usabilidad.user.js', allFrames: false, defaultEnabled: true },
     { id: 'observationGrades', file: 'scripts/seneca-observaciones-calificaciones.user.js', allFrames: false, defaultEnabled: true },
-    { id: 'evaluationSelection', file: 'scripts/seneca-seleccion-evaluacion.user.js', allFrames: false, defaultEnabled: true }
+    { id: 'observationComments', file: 'scripts/seneca-observaciones-planilla.user.js', allFrames: false, defaultEnabled: true },
+    { id: 'evaluationSelection', file: 'scripts/seneca-seleccion-evaluacion.user.js', allFrames: false, defaultEnabled: true },
+    { id: 'documentSearch', file: 'scripts/seneca-documentos-search.user.js', allFrames: true, defaultEnabled: true }
 ];
 
 let pending = Promise.resolve();

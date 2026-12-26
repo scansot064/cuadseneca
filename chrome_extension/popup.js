@@ -1,6 +1,6 @@
 'use strict';
 
-const defaults = { navigation: true, spreadsheet: true, scale: true, warnings: true, menus: true, messages: true, observationGrades: true, evaluationSelection: true };
+const defaults = { navigation: true, spreadsheet: true, scale: true, warnings: true, menus: true, messages: true, observationGrades: true, observationComments: true, evaluationSelection: true, documentSearch: true };
 const controls = Array.from(document.querySelectorAll('[data-feature]'));
 const status = document.querySelector('#status');
 
