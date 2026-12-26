@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Séneca - Planilla de observaciones
 // @namespace    cuadseneca-observaciones-planilla
-// @version      1.12.1
+// @version      1.13.0
 // @description  Planilla de observaciones por estudiante con comentario, publicar a tutores legales, compartir y evaluación; guarda en sesión, permite pegar y guardar con un clic y hace que los botones de alumno anterior/siguiente guarden el texto antes de navegar.
 // @match        https://seneca.juntadeandalucia.es/seneca/*
 // @run-at       document-idle
@@ -15,6 +15,130 @@
     const storageKey = 'cuadseneca-observaciones-planilla-v1';
     const pendingNavKey = 'cuadseneca-observaciones-pending-nav-v1';
     const MAX_OBSERVATION_LENGTH = 2000;
+    // <cuadseneca:comentarios-evaluacion>
+    const COMENTARIOS_EVALUACION = [
+        {
+            "categoria": "Buenos resultados, actitud positiva y buen clima de aula",
+            "opciones": [
+                {
+                    "id": 1,
+                    "etiqueta": "Referente académico y humano",
+                    "texto": "Es un placer contar con esta presencia en el aula. Destaca no solo por su excelente rendimiento, sino por una madurez y un respeto poco habituales en esta etapa. Es un ejemplo de constancia y saber estar que enriquece la dinámica de todo el grupo."
+                },
+                {
+                    "id": 2,
+                    "etiqueta": "Brillante por esfuerzo",
+                    "texto": "Sus excelentes resultados son el reflejo directo de un método de trabajo sólido, buena organización y capacidad de sacrificio. Valoro muchísimo que no se conforme con el mínimo y que muestre siempre curiosidad por ir un paso más allá."
+                },
+                {
+                    "id": 3,
+                    "etiqueta": "El valor del compañerismo",
+                    "texto": "Más allá de las buenas calificaciones, quiero destacar el papel tan positivo que juega en el grupo. Siempre tiene una palabra amable, ayuda a quien se queda atrás y aporta una energía serena que hace mucho más fácil el día a día en clase."
+                },
+                {
+                    "id": 4,
+                    "etiqueta": "Progreso y superación",
+                    "texto": "Quiero felicitar por su evolución durante este trimestre. Ha sabido superar las dudas iniciales con una actitud muy receptiva ante los consejos y un trabajo constante en casa. Me alegra mucho ver cómo crece su confianza."
+                },
+                {
+                    "id": 5,
+                    "etiqueta": "Participación con criterio",
+                    "texto": "Aporta un valor enorme a las sesiones. Escucha con atención, plantea preguntas inteligentes y defiende sus ideas con argumentos y respeto. Tener en clase a alumnado con esa inquietud intelectual es una auténtica suerte."
+                }
+            ]
+        },
+        {
+            "categoria": "Resultados mejorables, falta de atención y dispersión",
+            "opciones": [
+                {
+                    "id": 6,
+                    "etiqueta": "Potencial sin constancia",
+                    "texto": "Tiene capacidad sobrada para sacar adelante la materia con nota, pero su rendimiento actual se ve lastrado por una falta de constancia en el estudio diario. Si consigue crear una rutina de trabajo sin esperar al día antes del examen, el cambio será radical."
+                },
+                {
+                    "id": 7,
+                    "etiqueta": "Falta de foco en clase",
+                    "texto": "Muestra muy buen fondo, pero en el aula se distrae con demasiada facilidad y le cuesta mantener el hilo de las explicaciones. Un esfuerzo extra por sentarse en actitud activa y evitar distracciones con el entorno le ahorraría mucho trabajo en casa."
+                },
+                {
+                    "id": 8,
+                    "etiqueta": "Ley del mínimo esfuerzo",
+                    "texto": "Aunque los resultados permiten ir avanzando, tengo la sensación de que trabaja con el freno de mano echado. Le animo a que se exija un poco más y no se conforme solo con cumplir; tiene herramientas para brillar mucho más."
+                },
+                {
+                    "id": 9,
+                    "etiqueta": "Pantallas y descanso",
+                    "texto": "En las últimas semanas se le nota algo ausente y con dificultades para concentrarse en las tareas largas. Conviene revisar los hábitos de estudio y descanso en casa (especialmente el uso de pantallas por la noche) para que pueda rendir a su verdadero nivel."
+                },
+                {
+                    "id": 10,
+                    "etiqueta": "Desorganización y olvidos",
+                    "texto": "El principal obstáculo no es la dificultad de los contenidos, sino la falta de organización con la agenda, los materiales y las fechas de entrega. Adquirir un hábito de orden básico le dará una tranquilidad y una mejora inmediata en las notas."
+                }
+            ]
+        },
+        {
+            "categoria": "Problemas de asistencia y puntualidad",
+            "opciones": [
+                {
+                    "id": 11,
+                    "etiqueta": "Faltas continuas",
+                    "texto": "Su progreso se está viendo seriamente afectado por el elevado número de faltas de asistencia. En Secundaria, perder el ritmo de las explicaciones diarias genera vacíos difíciles de llenar solo con apuntes. Es fundamental recuperar la regularidad."
+                },
+                {
+                    "id": 12,
+                    "etiqueta": "Puntualidad y rutina",
+                    "texto": "Los retrasos frecuentes a primera hora no solo interrumpen la dinámica del grupo, sino que hacen que empiece la jornada fuera de juego y perdiendo las instrucciones clave. Agradecería vuestro apoyo en casa para afianzar la puntualidad."
+                },
+                {
+                    "id": 13,
+                    "etiqueta": "Faltas en días de prueba",
+                    "texto": "Me preocupa la tendencia a ausentarse precisamente en fechas de exámenes o entregas importantes. Más allá del trámite evaluativo, esta dinámica genera una acumulación de tareas pendientes que termina desbordando."
+                },
+                {
+                    "id": 14,
+                    "etiqueta": "Asistencia como compromiso",
+                    "texto": "Aunque intenta ponerse al día cuando viene, la asistencia regular es la base de esta etapa. La interacción en clase, la resolución de dudas en directo y el trabajo en equipo no se pueden sustituir. Necesitamos su presencia continua para que no se descuelgue."
+                },
+                {
+                    "id": 15,
+                    "etiqueta": "Necesidad de coordinación",
+                    "texto": "Dado el volumen de ausencias de este periodo, considero muy conveniente que mantengamos una breve tutoría para entender si existe alguna dificultad detrás y ver cómo podemos ayudarle a retomar la rutina escolar con normalidad."
+                }
+            ]
+        },
+        {
+            "categoria": "Problemas de conducta y convivencia",
+            "opciones": [
+                {
+                    "id": 16,
+                    "etiqueta": "Interrupciones constantes",
+                    "texto": "Aprecio su espontaneidad y sentido del humor, pero en el aula le cuesta mucho respetar los turnos de palabra y los momentos de silencio. Necesitamos que canalice esa energía para no interrumpir el derecho a aprender del resto de compañeros."
+                },
+                {
+                    "id": 17,
+                    "etiqueta": "Efecto grupo",
+                    "texto": "A solas muestra una actitud dialogante y razonable; sin embargo, cuando está con su grupo de amigos en clase tiende a buscar el protagonismo mediante bromas fuera de lugar o desatención. Conviene trabajar la autonomía y el criterio propio."
+                },
+                {
+                    "id": 18,
+                    "etiqueta": "Respeto a las normas",
+                    "texto": "Durante esta evaluación ha habido varios episodios de falta de respeto hacia las indicaciones del profesorado y las normas de convivencia del centro. Es imprescindible que casa y centro vayamos en la misma dirección para que entienda los límites de la etapa."
+                },
+                {
+                    "id": 19,
+                    "etiqueta": "Actitud defensiva o apática",
+                    "texto": "Me preocupa el tono algo defensivo o apático que adopta cuando se le llama la atención por una tarea o un comportamiento. No se trata de buscar culpables, sino de que asuma su parte de responsabilidad y acepte las correcciones como parte del aprendizaje."
+                },
+                {
+                    "id": 20,
+                    "etiqueta": "Uso de tecnología o material",
+                    "texto": "A pesar de los avisos previos, la distracción con dispositivos electrónicos o el descuido con el material del aula están perjudicando tanto su rendimiento como la convivencia. Solicito vuestra colaboración para reforzar el uso responsable y respetuoso en el entorno escolar."
+                }
+            ]
+        }
+    ];
+    // </cuadseneca:comentarios-evaluacion>
     const panelId = 'cuadseneca-observaciones-planilla';
     const tabBarId = 'cuadseneca-observaciones-planilla-tabs';
     const pasteButtonId = 'cuadseneca-observaciones-paste';
@@ -205,6 +329,52 @@
         if (!texto || texto.dataset.cuadsenecaCounter === '1') return;
         texto.dataset.cuadsenecaCounter = '1';
         texto.parentNode.insertBefore(createCharCounter(texto), texto.nextSibling);
+    }
+
+    function buildCommentPicker(texto) {
+        const wrapper = document.createElement('div');
+        wrapper.dataset.role = 'comment-picker';
+        wrapper.style.cssText = 'margin-top:0.35rem';
+        const select = document.createElement('select');
+        select.dataset.role = 'comment-options';
+        select.setAttribute('aria-label', 'Insertar comentario predefinido');
+        select.style.cssText = 'font:inherit;max-width:100%';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Insertar comentario predefinido…';
+        select.append(placeholder);
+        const textos = Object.create(null);
+        COMENTARIOS_EVALUACION.forEach(categoria => {
+            const grupo = document.createElement('optgroup');
+            grupo.label = categoria.categoria || '';
+            (categoria.opciones || []).forEach(item => {
+                const option = document.createElement('option');
+                option.value = String(item.id);
+                option.textContent = item.etiqueta || `Opción ${item.id}`;
+                textos[String(item.id)] = item.texto || '';
+                grupo.append(option);
+            });
+            select.append(grupo);
+        });
+        select.addEventListener('change', () => {
+            const elegido = textos[select.value];
+            if (elegido) {
+                texto.value = elegido;
+                texto.dispatchEvent(new Event('input', { bubbles: true }));
+                texto.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            select.value = '';
+        });
+        wrapper.append(select);
+        return wrapper;
+    }
+
+    function enhanceIndividualCommentPicker() {
+        const texto = document.querySelector('#TEXTO_1');
+        if (!texto || texto.dataset.cuadsenecaPicker === '1') return;
+        texto.dataset.cuadsenecaPicker = '1';
+        const anchor = texto.parentNode.querySelector('[data-role="char-counter"]') || texto;
+        texto.parentNode.insertBefore(buildCommentPicker(texto), anchor.nextSibling);
     }
 
     let borradoArmado = null;
@@ -695,6 +865,7 @@
         buildPanel(form);
         buildPasteButton(selector);
         enhanceIndividualTextCounter();
+        enhanceIndividualCommentPicker();
         instalarConfirmacionBorradoIcono();
         setActiveTab('individual');
     }

@@ -9,6 +9,7 @@ const { test } = require('node:test');
 const scriptPath = path.join(__dirname, '..', 'scripts', 'seneca-observaciones-planilla.user.js');
 const standalonePath = path.join(__dirname, '..', '..', 'seneca-observaciones-planilla.user.js');
 const source = fs.readFileSync(scriptPath, 'utf8');
+const commentData = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'data', 'comentarios_evaluacion.json'), 'utf8'));
 
 function createElement(tag) {
     const el = {
@@ -448,6 +449,37 @@ test('pending changes badge is never added to a sticky pin button without a save
     for (const fn of first.docListeners.input) fn({ target: first.texto });
     assert.equal(first.pin.querySelectorAll('[data-role="pending-changes"]').length, 0);
     assert.ok(first.guardar.querySelector('[data-role="pending-changes"]'));
+});
+
+test('embedded comment data matches data/comentarios_evaluacion.json', () => {
+    const block = source.split('// <cuadseneca:comentarios-evaluacion>')[1]
+        .split('// </cuadseneca:comentarios-evaluacion>')[0];
+    const match = block.match(/const COMENTARIOS_EVALUACION = (\[[\s\S]*\]);/);
+    assert.ok(match, 'embedded comment data block not found');
+    assert.deepEqual(JSON.parse(match[1]), commentData);
+});
+
+test('planilla userscript performs no network requests', () => {
+    assert.ok(!/\bfetch\s*\(/.test(source));
+    assert.ok(!/XMLHttpRequest/.test(source));
+    assert.ok(!/@require|@connect/.test(source));
+});
+
+test('individual view pastes a predefined comment into the text box', () => {
+    const first = setup();
+    const picker = first.document.querySelector('[data-role="comment-picker"]');
+    assert.ok(picker);
+    const select = picker.querySelector('select');
+    assert.equal(select.querySelectorAll('optgroup').length, commentData.length);
+    const totalOptions = commentData.reduce((n, c) => n + c.opciones.length, 0);
+    assert.equal(select.querySelectorAll('option').length, totalOptions + 1);
+    const primera = commentData[0].opciones[0];
+    select.value = String(primera.id);
+    select.dispatchEvent({ type: 'change' });
+    assert.equal(first.texto.value, primera.texto);
+    assert.equal(select.value, '');
+    const counter = first.document.querySelector('[data-role="char-counter"]');
+    assert.equal(counter.textContent, `${2000 - primera.texto.length} caracteres restantes`);
 });
 
 test('extension and standalone planilla userscripts are identical', () => {

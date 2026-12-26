@@ -31,6 +31,12 @@ Los botones de guardado de Séneca (el de tick superior y el flotante inferior, 
 - Cada caja de texto (planilla y vista Individual) muestra «xx caracteres restantes» sobre el máximo de **2000 caracteres** que valida Séneca al guardar.
 - Ámbar cuando quedan 200 o menos; rojo si se supera el límite. Es informativo: no bloquea la escritura.
 
+## Comentarios predefinidos
+
+En la vista **Individual**, debajo del cuadro de texto y del contador, hay un desplegable «Insertar comentario predefinido…» con las opciones agrupadas por categoría. Al elegir una, su texto se pega en el cuadro de observación disparando los eventos `input`/`change` normales (el contador de caracteres y el punto rojo de cambios pendientes se actualizan) y el desplegable vuelve a su estado inicial. En la pestaña **Planilla** el formulario permanece oculto, así que el desplegable no aparece.
+
+Las opciones viven en `data/comentarios_evaluacion.json`: un array de categorías con `categoria` y `opciones` (`id`, `etiqueta`, `texto`). Para añadir o quitar opciones, edita ese JSON y ejecuta `node scripts/build-extension.mjs`: el build incrusta el contenido en el bloque marcado `cuadseneca:comentarios-evaluacion` del userscript raíz y lo sincroniza a la extensión. No se realizan peticiones de red en tiempo de ejecución; la lista queda fijada en el paquete descargado.
+
 ## Confirmación de borrado
 
 El borrado de anotaciones se hace en dos pasos sobre el icono de papelera, en lugar del popup nativo de Séneca:

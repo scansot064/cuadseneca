@@ -18,6 +18,32 @@ function getConfiguredScripts() {
     return [...new Set(matches.map(m => m[1]))];
 }
 
+const commentDataPath = path.join(rootDir, 'data', 'comentarios_evaluacion.json');
+const planillaScriptPath = path.join(rootDir, 'seneca-observaciones-planilla.user.js');
+const DATA_START = '    // <cuadseneca:comentarios-evaluacion>';
+const DATA_END = '    // </cuadseneca:comentarios-evaluacion>';
+
+function injectCommentData() {
+    if (!fs.existsSync(commentDataPath)) return;
+    const data = JSON.parse(fs.readFileSync(commentDataPath, 'utf8'));
+    if (!Array.isArray(data)) {
+        throw new Error('data/comentarios_evaluacion.json must contain an array of categories');
+    }
+    const source = fs.readFileSync(planillaScriptPath, 'utf8');
+    const start = source.indexOf(DATA_START);
+    const end = source.indexOf(DATA_END);
+    if (start < 0 || end < 0 || end < start) {
+        throw new Error('Comment data markers not found in seneca-observaciones-planilla.user.js');
+    }
+    const json = JSON.stringify(data, null, 4).split('\n').join('\n    ');
+    const block = `${DATA_START}\n    const COMENTARIOS_EVALUACION = ${json};\n${DATA_END}`;
+    const updated = source.slice(0, start) + block + source.slice(end + DATA_END.length);
+    if (updated !== source) {
+        fs.writeFileSync(planillaScriptPath, updated);
+        console.log('Embedded data/comentarios_evaluacion.json into seneca-observaciones-planilla.user.js');
+    }
+}
+
 function syncScripts() {
     fs.mkdirSync(scriptsDir, { recursive: true });
     const files = getConfiguredScripts();
@@ -62,6 +88,7 @@ function buildZip() {
     return zipPath;
 }
 
+injectCommentData();
 syncScripts();
 if (process.argv.includes('--zip')) {
     buildZip();
