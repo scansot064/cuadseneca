@@ -86,7 +86,14 @@ function createElement(tag) {
 
 function matches(el, sel) {
     if (!el || !el.tagName) return false;
+    if (sel.includes(',')) return sel.split(',').some(part => matches(el, part.trim()));
     if (sel === '[onclick]') return Boolean(el.getAttribute && el.getAttribute('onclick'));
+    const tagClass = sel.match(/^([a-z]+)\.([a-z0-9_-]+)$/i);
+    if (tagClass) {
+        if (el.tagName !== tagClass[1].toUpperCase()) return false;
+        const classes = (el.getAttribute('class') || '').split(/\s+/);
+        return classes.includes(tagClass[2]);
+    }
     if (sel.startsWith('#')) {
         const rest = sel.slice(1);
         if (rest.includes(' ')) {
@@ -111,7 +118,7 @@ function matchesSub(el, sub, ancestorId) {
     return false;
 }
 
-function setup({ optionValues = ['tok1', 'tok2'], initialStorage = null, combCheckSum = null, borrarFilaTablaOriginal = null } = {}) {
+function setup({ optionValues = ['tok1', 'tok2'], initialStorage = null, combCheckSum = null, borrarFilaTablaOriginal = null, withPin = false } = {}) {
     const stored = new Map(initialStorage ? Object.entries(initialStorage) : []);
     const root = createElement('div');
     const form = createElement('form');
@@ -148,7 +155,20 @@ function setup({ optionValues = ['tok1', 'tok2'], initialStorage = null, combChe
     const nextBtn = createElement('button');
     nextBtn.setAttribute('onclick', 'pasarAntSig(true)');
 
-    root.append(comboWrap, prevBtn, nextBtn, form);
+    const guardar = createElement('a');
+    guardar.setAttribute('class', 'btn');
+    const iconoCheckGuardar = createElement('i');
+    iconoCheckGuardar.setAttribute('class', 'fa-check');
+    guardar.append(iconoCheckGuardar);
+
+    const pin = createElement('button');
+    pin.setAttribute('class', 'sticky-btn');
+    const iconoPin = createElement('i');
+    iconoPin.setAttribute('class', 'fas');
+    pin.append(iconoPin);
+
+    root.append(comboWrap, prevBtn, nextBtn, form, guardar);
+    if (withPin) root.append(pin);
     [texto, publicar, compartir, evaluacion].forEach(el => { el.form = form; });
 
     const docListeners = {};
@@ -168,7 +188,7 @@ function setup({ optionValues = ['tok1', 'tok2'], initialStorage = null, combChe
         },
         querySelector: (sel) => root.querySelector(sel),
         querySelectorAll: (sel) => {
-            if (sel === 'button') return [prevBtn, nextBtn];
+            if (sel === 'button') return withPin ? [prevBtn, nextBtn, pin] : [prevBtn, nextBtn];
             if (sel.startsWith('#cuadseneca-observaciones-planilla-tabs ')) {
                 const bar = document.getElementById('cuadseneca-observaciones-planilla-tabs');
                 return bar ? bar.children : [];
@@ -215,7 +235,7 @@ function setup({ optionValues = ['tok1', 'tok2'], initialStorage = null, combChe
     context.window = context;
 
     vm.runInNewContext(source, context);
-    return { context, document, stored, texto, publicar, compartir, evaluacion, combo, nextBtn, docListeners, alerts };
+    return { context, document, stored, texto, publicar, compartir, evaluacion, combo, nextBtn, docListeners, alerts, guardar, pin };
 }
 
 test('preserves comments across tab switches and changing encrypted option.value tokens', () => {
@@ -406,6 +426,28 @@ test('delete confirmation arms the trash icon with a red X cancel and confirms o
     assert.equal(btn.dataset.cuadsenecaArmado, undefined);
     assert.equal(btn.children[0], iconoOriginal);
     assert.equal(originalCalls, 1);
+});
+
+test('save button shows a pending changes badge only when the form is dirty', () => {
+    const first = setup();
+    const badge = () => first.guardar.querySelectorAll('[data-role="pending-changes"]')[0] || null;
+    assert.equal(badge(), null);
+
+    first.texto.value = 'abc';
+    for (const fn of first.docListeners.input) fn({ target: first.texto });
+    assert.ok(badge());
+
+    first.texto.value = '';
+    for (const fn of first.docListeners.input) fn({ target: first.texto });
+    assert.equal(badge(), null);
+});
+
+test('pending changes badge is never added to a sticky pin button without a save icon', () => {
+    const first = setup({ withPin: true });
+    first.texto.value = 'abc';
+    for (const fn of first.docListeners.input) fn({ target: first.texto });
+    assert.equal(first.pin.querySelectorAll('[data-role="pending-changes"]').length, 0);
+    assert.ok(first.guardar.querySelector('[data-role="pending-changes"]'));
 });
 
 test('extension and standalone planilla userscripts are identical', () => {

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Séneca - Planilla de observaciones
 // @namespace    cuadseneca-observaciones-planilla
-// @version      1.11.2
+// @version      1.12.1
 // @description  Planilla de observaciones por estudiante con comentario, publicar a tutores legales, compartir y evaluación; guarda en sesión, permite pegar y guardar con un clic y hace que los botones de alumno anterior/siguiente guarden el texto antes de navegar.
 // @match        https://seneca.juntadeandalucia.es/seneca/*
 // @run-at       document-idle
@@ -166,7 +166,7 @@
         actions.append(saveSessionButton, clearSessionButton, status);
 
         const hint = document.createElement('p');
-        hint.textContent = 'Un comentario por estudiante, con publicar a tutores legales, compartir y evaluación. Los cambios se guardan automáticamente en sesión y se conservan al alternar entre pestañas. En la vista Individual, usa «Pegar desde planilla y guardar» junto al selector de alumno para rellenar y guardar con un clic; si hay cambios sin guardar (edición o borrado) y pulsas alumno anterior/siguiente, se guardarán antes de navegar.';
+        hint.textContent = 'Un comentario por estudiante, con publicar a tutores legales, compartir y evaluación. Los cambios se guardan automáticamente en sesión y se conservan al alternar entre pestañas. En la vista Individual, usa «Pegar desde planilla y guardar» junto al selector de alumno para rellenar y guardar con un clic; si hay cambios sin guardar (edición o borrado) y pulsas alumno anterior/siguiente, se guardarán antes de navegar. El punto rojo en el botón de guardado indica que hay cambios pendientes.';
         hint.style.cssText = 'font-size:0.85rem;color:#2b4452';
 
         const tableWrap = document.createElement('div');
@@ -578,6 +578,48 @@
         return Boolean(texto && texto.value !== '');
     }
 
+    function localizarBotonesGuardado() {
+        const elementos = [
+            ...Array.from(document.querySelectorAll('button')),
+            ...Array.from(document.querySelectorAll('a'))
+        ];
+        return elementos.filter(elemento => Boolean(
+            elemento.querySelector('i.fa-check, i.fa-check-circle, i.fa-save, i.fa-floppy-disk')
+        ));
+    }
+
+    function actualizarIndicadoresPendientes() {
+        const pendiente = isFormDirty();
+        for (const button of localizarBotonesGuardado()) {
+            let badge = button.querySelector('[data-role="pending-changes"]');
+            if (pendiente && !badge) {
+                badge = document.createElement('span');
+                badge.dataset.role = 'pending-changes';
+                badge.setAttribute('aria-hidden', 'true');
+                badge.title = 'Hay cambios sin guardar';
+                badge.style.cssText = 'position:absolute;top:-4px;right:-4px;width:10px;height:10px;background:#d32f2f;border:2px solid #fff;border-radius:50%;box-sizing:content-box';
+                if (typeof getComputedStyle === 'function' && getComputedStyle(button).position === 'static') {
+                    button.style.position = 'relative';
+                }
+                button.append(badge);
+            } else if (!pendiente && badge) {
+                badge.remove();
+            }
+        }
+    }
+
+    let pendientesScheduled = false;
+    function programarActualizacionPendientes() {
+        if (pendientesScheduled) return;
+        pendientesScheduled = true;
+        requestAnimationFrame(() => {
+            pendientesScheduled = false;
+            actualizarIndicadoresPendientes();
+        });
+    }
+    document.addEventListener('input', programarActualizacionPendientes, true);
+    document.addEventListener('change', programarActualizacionPendientes, true);
+
     document.addEventListener('click', function (event) {
         const button = event.target instanceof Element ? event.target.closest('button') : null;
         if (!isStudentNavigationButton(button)) return;
@@ -659,6 +701,7 @@
 
     init();
     resumePendingNavigation();
+    programarActualizacionPendientes();
 
     let scheduled = false;
     const observer = new MutationObserver(() => {
@@ -667,6 +710,7 @@
         requestAnimationFrame(() => {
             scheduled = false;
             init();
+            programarActualizacionPendientes();
         });
     });
     observer.observe(document.documentElement, { childList: true, subtree: true });

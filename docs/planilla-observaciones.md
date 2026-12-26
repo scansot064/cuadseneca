@@ -22,6 +22,10 @@ En la vista **Individual**, el botón **Pegar desde planilla y guardar**, justo 
 - Si el formulario sigue con cambios tras guardar, se detiene con un aviso en lugar de arriesgar perder cambios.
 - Con el formulario limpio, la navegación es normal y no muestra el diálogo de «descartar cambios».
 
+## Indicador de cambios pendientes
+
+Los botones de guardado de Séneca (el de tick superior y el flotante inferior, identificados por su icono de check/guardado) muestran un **punto rojo** cuando el formulario tiene cambios sin guardar, detectado con `combCheckSum()`. El punto aparece al editar o borrar y desaparece tras guardar. Nunca se muestra sobre otros iconos de la barra, como el botón `sticky-btn` de fijado (pin), que no guarda nada.
+
 ## Contador de caracteres
 
 - Cada caja de texto (planilla y vista Individual) muestra «xx caracteres restantes» sobre el máximo de **2000 caracteres** que valida Séneca al guardar.
