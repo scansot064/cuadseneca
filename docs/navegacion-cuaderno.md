@@ -1,10 +1,11 @@
 # Navegación mejorada del Cuaderno de clase
 
-Userscript: [`seneca-cuaderno-navigation.user.js`](../seneca-cuaderno-navigation.user.js) — versión 0.2.
+Userscript: [`seneca-cuaderno-navigation.user.js`](../seneca-cuaderno-navigation.user.js) — versión 0.2.6.
 
 ## Qué hace
 
-- Convierte el selector de grupos del Cuaderno en una fila de pestañas para cambiar de grupo con un clic.
+- Convierte el selector de grupos del Cuaderno en una fila de pestañas para cambiar de grupo con un clic, con estilo visual Séneca: barra de fondo claro `#f3f6f8`, pestañas inactivas transparentes con texto `#465c69`, hover azul claro y pestaña activa blanca con texto `#175c78` y borde `#d5e0e7`. Es solo presentación; la colocación, los clics y la restauración de evaluación no cambian.
+- Cuando la clase con calificaciones está cargada («Número total de registros» > 0), la barra superior de filtros (`#Gen_Id_000000`) se oculta automáticamente con `display:none` para ganar espacio vertical, sin mover ni alterar los controles nativos. Un tirador fijo «Filtros» en el borde derecho permanece visible y alterna mostrar/ocultar la barra a mano (a la izquierda quedaba oculto detrás del menú lateral); al mostrarla, el contenido hace scroll hasta dejar el menú a la vista, centrando el `.os-viewport` real de Séneca; al pulsar **Refrescar** se reactiva el colapsado automático para la siguiente carga de datos.
 - Recuerda el texto de la evaluación elegida en `localStorage` del navegador.
 - Después de cambiar de grupo, espera a que Séneca termine de actualizar el contenido, intenta volver a seleccionar la evaluación recordada y pulsa **Refrescar**.
 - Observa cambios dinámicos de la página para volver a enlazar los controles cuando Séneca los reemplaza.
