@@ -46,7 +46,8 @@ test('registers default features and applies independent changes', async () => {
 
     listeners.installed();
     await new Promise(setImmediate);
-    assert.equal(registered.size, 11);
+    assert.equal(registered.size, 12);
+    assert.equal(registered.has('inicio'), true);
     assert.equal(registered.has('observationCommentsStorage'), true);
     assert.equal(registered.get('spreadsheet').allFrames, true);
     assert.equal(registered.get('observationGrades').allFrames, false);
@@ -70,7 +71,7 @@ test('registers default features and applies independent changes', async () => {
     assert.equal(registered.has('observationCommentsStorage'), false);
     assert.equal((await change('observationComments', true)).ok, true);
     assert.equal(registered.has('observationCommentsStorage'), true);
-    for (const id of ['navigation', 'spreadsheet', 'scale', 'warnings', 'messages', 'observationGrades', 'observationComments', 'evaluationSelection', 'documentSearch']) {
+    for (const id of ['inicio', 'navigation', 'spreadsheet', 'scale', 'warnings', 'messages', 'observationGrades', 'observationComments', 'evaluationSelection', 'documentSearch']) {
         assert.equal((await change(id, false)).ok, true);
     }
     assert.equal(registered.size, 0);

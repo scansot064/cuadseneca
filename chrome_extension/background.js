@@ -1,6 +1,7 @@
 'use strict';
 
 const features = [
+    { id: 'inicio', file: 'scripts/seneca-inicio.user.js', allFrames: false, defaultEnabled: true },
     { id: 'navigation', file: 'scripts/seneca-cuaderno-navigation.user.js', allFrames: true, defaultEnabled: true },
     { id: 'spreadsheet', file: 'scripts/seneca-grade-spreadsheet.user.js', allFrames: true, defaultEnabled: true },
     { id: 'scale', file: 'scripts/seneca-quarter-grade-scale.user.js', allFrames: true, defaultEnabled: true },
@@ -60,6 +61,7 @@ async function syncScripts() {
 
 chrome.runtime.onInstalled.addListener(() => { enqueue(syncScripts); });
 chrome.runtime.onStartup.addListener(() => { enqueue(syncScripts); });
+enqueue(syncScripts);
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (sender.id !== chrome.runtime.id || message?.type !== 'set-feature') return false;
     if (!features.some(feature => feature.id === message.id) || typeof message.enabled !== 'boolean') {
