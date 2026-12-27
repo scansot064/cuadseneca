@@ -18,10 +18,19 @@
     <p>Las preferencias de la extensión se guardan en el almacenamiento local del navegador. La navegación del cuaderno guarda la evaluación seleccionada en el almacenamiento del sitio.</p>
     <p>Las calificaciones consultadas para mostrarlas en observaciones se guardan en el almacenamiento de sesión de la pestaña de Séneca. El sitio y otros scripts de su mismo origen pueden acceder a ellas. Puedes borrarlas desde observaciones; el navegador también puede conservarlas si restaura la pestaña.</p>
     <p>Las acciones que realizan las funciones, como el guardado de calificaciones, utilizan los flujos existentes de Séneca y pueden enviar datos a Séneca. Comprueba siempre los resultados allí.</p>
+    <h2>Comentarios predefinidos</h2>
+    <p>Personaliza la lista del desplegable «Insertar comentario predefinido» de la vista Individual de observaciones: categorías, títulos y textos. Se guarda únicamente en el almacenamiento local de este navegador y no se envía a ningún servidor.</p>
+    <textarea id="comentarios-json" rows="18" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:monospace"></textarea>
+    <p>
+      <button id="comentarios-guardar" type="button">Guardar comentarios</button>
+      <button id="comentarios-restaurar" type="button">Restaurar valores por defecto</button>
+      <span id="comentarios-status" role="status"></span>
+    </p>
     <h2>Código fuente y licencia</h2>
     <p>El <a href="https://github.com/scansot064/cuadseneca" target="_blank" rel="noopener">código fuente está disponible en GitHub</a>.</p>
     <p>El proyecto se distribuye bajo la <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial License 1.0.0</a>. Permite los usos no comerciales y otros usos expresamente autorizados por sus términos; el uso comercial no autorizado requiere permiso del titular.</p>
   </main>
   <footer>Extensión comunitaria no oficial</footer>
+  <script src="info.js"></script>
 </body>
 </html>

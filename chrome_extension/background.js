@@ -25,18 +25,32 @@ async function syncScripts() {
     const settings = await chrome.storage.local.get('features');
     const enabled = settings.features || {};
     const registered = await chrome.scripting.getRegisteredContentScripts();
-    const knownIds = new Set(features.map(feature => feature.id));
+    const knownIds = new Set([...features.map(feature => feature.id), 'observationCommentsStorage']);
     const existing = registered.filter(script => knownIds.has(script.id)).map(script => script.id);
     if (existing.length) await chrome.scripting.unregisterContentScripts({ ids: existing });
-    const scripts = features.filter(feature => enabled[feature.id] ?? feature.defaultEnabled).map(feature => ({
-        id: feature.id,
-        matches: ['https://seneca.juntadeandalucia.es/*'],
-        js: [feature.file],
-        allFrames: feature.allFrames,
-        runAt: 'document_idle',
-        world: 'MAIN',
-        persistAcrossSessions: true
-    }));
+    const scripts = [];
+    for (const feature of features) {
+        if (!(enabled[feature.id] ?? feature.defaultEnabled)) continue;
+        scripts.push({
+            id: feature.id,
+            matches: ['https://seneca.juntadeandalucia.es/*'],
+            js: [feature.file],
+            allFrames: feature.allFrames,
+            runAt: 'document_idle',
+            world: 'MAIN',
+            persistAcrossSessions: true
+        });
+        if (feature.id === 'observationComments') {
+            scripts.push({
+                id: 'observationCommentsStorage',
+                matches: ['https://seneca.juntadeandalucia.es/*'],
+                js: ['scripts/cuadseneca-comentarios-storage.js'],
+                allFrames: false,
+                runAt: 'document_idle',
+                persistAcrossSessions: true
+            });
+        }
+    }
     if (scripts.length) await chrome.scripting.registerContentScripts(scripts);
     const suffix = scripts.length ? '-active' : '';
     await chrome.action.setIcon({

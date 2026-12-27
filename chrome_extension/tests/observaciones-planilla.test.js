@@ -173,6 +173,7 @@ function setup({ optionValues = ['tok1', 'tok2'], initialStorage = null, combChe
     [texto, publicar, compartir, evaluacion].forEach(el => { el.form = form; });
 
     const docListeners = {};
+    const windowListeners = {};
     const document = {
         documentElement: root,
         body: root,
@@ -219,6 +220,7 @@ function setup({ optionValues = ['tok1', 'tok2'], initialStorage = null, combChe
         Element: Object,
         Event: class { constructor(type) { this.type = type; } },
         MutationObserver: class { observe() {} },
+        addEventListener(type, fn) { (windowListeners[type] ||= []).push(fn); },
         requestAnimationFrame: (fn) => fn(),
         setTimeout: () => 0,
         alert: (msg) => { alerts.push(String(msg)); },
@@ -235,8 +237,10 @@ function setup({ optionValues = ['tok1', 'tok2'], initialStorage = null, combChe
     }
     context.window = context;
 
-    vm.runInNewContext(source, context);
-    return { context, document, stored, texto, publicar, compartir, evaluacion, combo, nextBtn, docListeners, alerts, guardar, pin };
+    vm.createContext(context);
+    vm.runInContext(source, context);
+    const windowRef = vm.runInContext('window', context);
+    return { context, windowRef, document, stored, texto, publicar, compartir, evaluacion, combo, nextBtn, docListeners, windowListeners, alerts, guardar, pin };
 }
 
 test('preserves comments across tab switches and changing encrypted option.value tokens', () => {
@@ -480,6 +484,35 @@ test('individual view pastes a predefined comment into the text box', () => {
     assert.equal(select.value, '');
     const counter = first.document.querySelector('[data-role="char-counter"]');
     assert.equal(counter.textContent, `${2000 - primera.texto.length} caracteres restantes`);
+});
+
+test('custom comments from extension options replace and restore the picker list', () => {
+    const first = setup();
+    const picker = () => first.document.querySelector('[data-role="comment-picker"]');
+    const optionCount = () => picker().querySelectorAll('option').length;
+    const totalOptions = commentData.reduce((n, c) => n + c.opciones.length, 0);
+    const sendMessage = data => {
+        for (const fn of first.windowListeners.message) fn({ source: first.windowRef, data });
+    };
+    assert.equal(optionCount(), totalOptions + 1);
+
+    sendMessage({ source: 'cuadseneca-comentarios', datos: null });
+    assert.equal(optionCount(), totalOptions + 1);
+
+    const personalizado = [{ categoria: 'Mi categoría', opciones: [{ id: 99, etiqueta: 'Personalizado', texto: 'Texto personalizado' }] }];
+    sendMessage({ source: 'cuadseneca-comentarios', datos: personalizado });
+    assert.equal(optionCount(), 2);
+    assert.equal(picker().querySelector('optgroup').label, 'Mi categoría');
+    const select = picker().querySelector('select');
+    select.value = '99';
+    select.dispatchEvent({ type: 'change' });
+    assert.equal(first.texto.value, 'Texto personalizado');
+
+    sendMessage({ source: 'cuadseneca-comentarios', datos: [{ malas: true }] });
+    assert.equal(optionCount(), 2);
+
+    sendMessage({ source: 'cuadseneca-comentarios', datos: null });
+    assert.equal(optionCount(), totalOptions + 1);
 });
 
 test('extension and standalone planilla userscripts are identical', () => {

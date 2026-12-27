@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Séneca - Planilla de observaciones
 // @namespace    cuadseneca-observaciones-planilla
-// @version      1.13.0
+// @version      1.14.0
 // @description  Planilla de observaciones por estudiante con comentario, publicar a tutores legales, compartir y evaluación; guarda en sesión, permite pegar y guardar con un clic y hace que los botones de alumno anterior/siguiente guarden el texto antes de navegar.
 // @match        https://seneca.juntadeandalucia.es/seneca/*
 // @run-at       document-idle
@@ -147,7 +147,9 @@
         students: [],
         observations: Object.create(null),
         evaluationOptions: [],
-        navTriggeredThisLoad: false
+        navTriggeredThisLoad: false,
+        comentariosPersonalizados: null,
+        origenComentarios: 'defecto'
     };
 
     function getForm() {
@@ -344,7 +346,7 @@
         placeholder.textContent = 'Insertar comentario predefinido…';
         select.append(placeholder);
         const textos = Object.create(null);
-        COMENTARIOS_EVALUACION.forEach(categoria => {
+        getCategoriasComentarios().forEach(categoria => {
             const grupo = document.createElement('optgroup');
             grupo.label = categoria.categoria || '';
             (categoria.opciones || []).forEach(item => {
@@ -375,6 +377,54 @@
         texto.dataset.cuadsenecaPicker = '1';
         const anchor = texto.parentNode.querySelector('[data-role="char-counter"]') || texto;
         texto.parentNode.insertBefore(buildCommentPicker(texto), anchor.nextSibling);
+    }
+
+    function getCategoriasComentarios() {
+        return state.comentariosPersonalizados || COMENTARIOS_EVALUACION;
+    }
+
+    function normalizarCategorias(datos) {
+        if (!Array.isArray(datos)) return null;
+        const categorias = [];
+        let siguienteId = 1;
+        for (const categoria of datos) {
+            if (!categoria || typeof categoria !== 'object' || !Array.isArray(categoria.opciones)) return null;
+            const opciones = [];
+            for (const item of categoria.opciones) {
+                if (!item || typeof item !== 'object') return null;
+                const etiqueta = String(item.etiqueta ?? '').trim();
+                const texto = String(item.texto ?? '');
+                if (!etiqueta || !texto) return null;
+                const id = item.id === undefined || item.id === null ? String(siguienteId++) : String(item.id);
+                opciones.push({ id, etiqueta, texto });
+            }
+            categorias.push({ categoria: String(categoria.categoria ?? ''), opciones });
+        }
+        return categorias;
+    }
+
+    function refrescarPickerComentarios() {
+        const texto = document.querySelector('#TEXTO_1');
+        const actual = document.querySelector('[data-role="comment-picker"]');
+        if (!texto || !actual || !actual.parentNode) return;
+        const nuevo = buildCommentPicker(texto);
+        actual.parentNode.insertBefore(nuevo, actual);
+        actual.remove();
+    }
+
+    if (typeof window.addEventListener === 'function') {
+        window.addEventListener('message', event => {
+            if (event.source !== window) return;
+            const data = event.data;
+            if (!data || data.source !== 'cuadseneca-comentarios') return;
+            const categorias = data.datos ? normalizarCategorias(data.datos) : null;
+            if (data.datos && !categorias) return;
+            const origen = categorias ? 'personalizado' : 'defecto';
+            if (origen === state.origenComentarios) return;
+            state.origenComentarios = origen;
+            state.comentariosPersonalizados = categorias;
+            refrescarPickerComentarios();
+        });
     }
 
     let borradoArmado = null;

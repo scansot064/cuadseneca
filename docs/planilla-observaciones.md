@@ -37,6 +37,8 @@ En la vista **Individual**, debajo del cuadro de texto y del contador, hay un de
 
 Las opciones viven en `data/comentarios_evaluacion.json`: un array de categorías con `categoria` y `opciones` (`id`, `etiqueta`, `texto`). Para añadir o quitar opciones, edita ese JSON y ejecuta `node scripts/build-extension.mjs`: el build incrusta el contenido en el bloque marcado `cuadseneca:comentarios-evaluacion` del userscript raíz y lo sincroniza a la extensión. No se realizan peticiones de red en tiempo de ejecución; la lista queda fijada en el paquete descargado.
 
+En la extensión, la página de opciones (`info.html`) permite editar esa misma lista sin tocar el código: el JSON validado se guarda en `chrome.storage.local` (`cuadseneca-comentarios-evaluacion`) y un script auxiliar de mundo ISOLATED (`scripts/cuadseneca-comentarios-storage.js`) lo publica en la página con `postMessage`; el userscript lo usa en lugar de la lista por defecto y el desplegable se reconstruye al guardar o restaurar. El userscript standalone siempre usa la lista del repo.
+
 ## Confirmación de borrado
 
 El borrado de anotaciones se hace en dos pasos sobre el icono de papelera, en lugar del popup nativo de Séneca:

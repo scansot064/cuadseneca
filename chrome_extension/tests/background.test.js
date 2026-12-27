@@ -30,7 +30,8 @@ test('registers default features and applies independent changes', async () => {
             async registerContentScripts(scripts) {
                 for (const script of scripts) {
                     assert.ok(fs.existsSync(path.join(root, script.js[0])));
-                    assert.equal(script.world, 'MAIN');
+                    if (script.id === 'observationCommentsStorage') assert.equal(script.world, undefined);
+                    else assert.equal(script.world, 'MAIN');
                     assert.equal(script.persistAcrossSessions, true);
                     registered.set(script.id, script);
                 }
@@ -45,7 +46,8 @@ test('registers default features and applies independent changes', async () => {
 
     listeners.installed();
     await new Promise(setImmediate);
-    assert.equal(registered.size, 10);
+    assert.equal(registered.size, 11);
+    assert.equal(registered.has('observationCommentsStorage'), true);
     assert.equal(registered.get('spreadsheet').allFrames, true);
     assert.equal(registered.get('observationGrades').allFrames, false);
     assert.equal(registered.get('observationComments').allFrames, false);
@@ -63,6 +65,11 @@ test('registers default features and applies independent changes', async () => {
     assert.equal((await change('menus', false)).ok, true);
     assert.equal(registered.has('menus'), false);
     assert.equal(registered.has('spreadsheet'), true);
+    assert.equal((await change('observationComments', false)).ok, true);
+    assert.equal(registered.has('observationComments'), false);
+    assert.equal(registered.has('observationCommentsStorage'), false);
+    assert.equal((await change('observationComments', true)).ok, true);
+    assert.equal(registered.has('observationCommentsStorage'), true);
     for (const id of ['navigation', 'spreadsheet', 'scale', 'warnings', 'messages', 'observationGrades', 'observationComments', 'evaluationSelection', 'documentSearch']) {
         assert.equal((await change(id, false)).ok, true);
     }

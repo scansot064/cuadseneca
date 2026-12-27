@@ -44,6 +44,11 @@ function injectCommentData() {
     }
 }
 
+function copyCommentDataToExtension() {
+    if (!fs.existsSync(commentDataPath)) return;
+    fs.copyFileSync(commentDataPath, path.join(extDir, 'comentarios_evaluacion.json'));
+}
+
 function syncScripts() {
     fs.mkdirSync(scriptsDir, { recursive: true });
     const files = getConfiguredScripts();
@@ -71,7 +76,7 @@ function buildZip() {
     fs.rmSync(stageDir, { recursive: true, force: true });
     fs.mkdirSync(stageDir, { recursive: true });
 
-    const entries = ['manifest.json', 'background.js', 'popup.html', 'popup.css', 'popup.js', 'info.html', 'icons', 'scripts'];
+    const entries = ['manifest.json', 'background.js', 'popup.html', 'popup.css', 'popup.js', 'info.html', 'info.js', 'comentarios_evaluacion.json', 'icons', 'scripts'];
     for (const entry of entries) {
         const src = path.join(extDir, entry);
         if (!fs.existsSync(src)) continue;
@@ -89,6 +94,7 @@ function buildZip() {
 }
 
 injectCommentData();
+copyCommentDataToExtension();
 syncScripts();
 if (process.argv.includes('--zip')) {
     buildZip();
